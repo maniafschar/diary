@@ -183,6 +183,31 @@ h3 {
 	color: #10275e;
 	font-weight: 700;
 	cursor: pointer;
+	list-style: none;
+}
+
+.faq-list summary::-webkit-details-marker {
+	display: none;
+}
+
+.faq-list summary::before {
+	content: "";
+	display: inline-block;
+	margin-right: 0.5em;
+	border-top: 0.35em solid transparent;
+	border-bottom: 0.35em solid transparent;
+	border-left: 0.45em solid currentColor;
+	transition: transform 200ms ease;
+}
+
+.faq-list details[open] > summary::before {
+	transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.faq-list summary::before {
+		transition: none;
+	}
 }
 
 .faq-list p {
