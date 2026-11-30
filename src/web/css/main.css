@@ -569,28 +569,35 @@ body h1 {
 	margin-top: 2rem;
 }
 
-.seo-faq {
-	margin-top: 2rem;
-	padding: 1.5em 0;
-	border-top: 1px solid rgba(0, 0, 0, 0.12);
-}
-
-.seo-faq h2 {
-	font-size: 1.1em;
-	margin: 0 0 1em;
-}
-
-.seo-faq details {
-	margin: 0.75em 0;
-}
-
-.seo-faq summary {
+.faq-list summary {
+	color: #10275e;
+	font-weight: 700;
 	cursor: pointer;
-	font-weight: bold;
+	list-style: none;
 }
 
-.seo-faq p {
-	margin: 0.5em 0 0;
+.faq-list summary::-webkit-details-marker {
+	display: none;
+}
+
+.faq-list summary::before {
+	content: "";
+	display: inline-block;
+	margin-right: 0.5em;
+	border-top: 0.35em solid transparent;
+	border-bottom: 0.35em solid transparent;
+	border-left: 0.45em solid currentColor;
+	transition: transform 200ms ease;
+}
+
+.faq-list details[open] > summary::before {
+	transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.faq-list summary::before {
+		transition: none;
+	}
 }
 
 @media (max-width: 700px) {
