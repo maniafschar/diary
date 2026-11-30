@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diary Cafe - Email Template Preview</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .preview-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 40px;
+        }
+        .template-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(620px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        .template-preview {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        .template-label {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-bottom: 2px solid #667eea;
+            font-weight: 600;
+            color: #333;
+        }
+        .template-content {
+            padding: 20px;
+        }
+        iframe {
+            width: 100%;
+            height: 600px;
+            border: none;
+        }
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 4px;
+            color: #1565c0;
+        }
+    </style>
+</head>
+<body>
+    <div class="preview-container">
+        <h1>📧 Diary Cafe - Email Template Vorschau</h1>
+        
+        <div class="info-box">
+            <strong>ℹ️ Hinweis:</strong> Dies sind Vorschau-Templates der schönen HTML-E-Mails für Diary Cafe.
+            Die tatsächlichen E-Mails werden durch die <code>EmailService</code> und <code>EmailTemplateProvider</code> Klassen versendet.
+        </div>
+
+        <div class="template-grid">
+            <div class="template-preview">
+                <div class="template-label">✨ Registrierungs-E-Mail</div>
+                <div class="template-content">
+                    <p><strong>Verwendung:</strong></p>
+                    <code>emailService.sendRegistrationEmail(email, userName, activationLink)</code>
+                    <p><strong>Farben:</strong> Lila & Rosa Gradient</p>
+                    <p><strong>Features:</strong> Account-Aktivierung, Plattform-Features, Sicherheits-Hinweis</p>
+                </div>
+            </div>
+
+            <div class="template-preview">
+                <div class="template-label">🎉 Willkommens-E-Mail</div>
+                <div class="template-content">
+                    <p><strong>Verwendung:</strong></p>
+                    <code>emailService.sendWelcomeEmail(email, userName)</code>
+                    <p><strong>Farben:</strong> Rosa & Rot Gradient</p>
+                    <p><strong>Features:</strong> Feature-Grid, Call-to-Action, Community-Welcome</p>
+                </div>
+            </div>
+
+            <div class="template-preview">
+                <div class="template-label">🔑 Passwort-Zurücksetzen</div>
+                <div class="template-content">
+                    <p><strong>Verwendung:</strong></p>
+                    <code>emailService.sendPasswordResetEmail(email, userName, resetLink)</code>
+                    <p><strong>Farben:</strong> Orange & Gelb Gradient</p>
+                    <p><strong>Features:</strong> Sicherheits-Warnung, Linkgültigkeit, Phishing-Protection</p>
+                </div>
+            </div>
+
+            <div class="template-preview">
+                <div class="template-label">📢 Benachrichtigungs-E-Mail</div>
+                <div class="template-content">
+                    <p><strong>Verwendung:</strong></p>
+                    <code>emailService.sendNotificationEmail(email, userName, title, message)</code>
+                    <p><strong>Farben:</strong> Indigo & Lila Gradient</p>
+                    <p><strong>Features:</strong> Flexible Inhalte, Action-Button, Elegantes Design</p>
+                </div>
+            </div>
+        </div>
+
+        <div style="background: white; padding: 30px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);">
+            <h2>🎨 Template-Eigenschaften</h2>
+            
+            <h3>✅ Responsive Design</h3>
+            <ul>
+                <li>Vollständig optimiert für Desktop, Tablet und Mobile</li>
+                <li>Maximal 600px Breite für universelle Kompatibilität</li>
+                <li>Media Queries für bessere Lesbarkeit auf kleinen Bildschirmen</li>
+            </ul>
+
+            <h3>🎨 Modernes Styling</h3>
+            <ul>
+                <li>CSS3 Gradients für ansprechende Farben</li>
+                <li>Harmonische Farbschemata</li>
+                <li>Hover-Effekte für bessere Interaktivität</li>
+                <li>Saubere Typografie mit System-Fonts</li>
+            </ul>
+
+            <h3>🔒 Best Practices</h3>
+            <ul>
+                <li>Inline CSS für maximale Email-Client-Kompatibilität</li>
+                <li>Alt-Text und Fallback-Optionen</li>
+                <li>WCAG-konforme Farbkontraste</li>
+                <li>Sichere Links mit vollständigen URLs</li>
+            </ul>
+
+            <h3>📝 Variablen-System</h3>
+            <ul>
+                <li><code>{{userName}}</code> - Personalisierung</li>
+                <li><code>{{activationLink}}</code>, <code>{{resetLink}}</code> - Dynamische Links</li>
+                <li><code>{{title}}</code>, <code>{{message}}</code> - Flexible Inhalte</li>
+                <li><code>{{currentYear}}</code> - Automatische Jahreszahl</li>
+            </ul>
+
+            <h3>📧 Email-Client Kompatibilität</h3>
+            <ul>
+                <li>✅ Gmail (Desktop & Mobile)</li>
+                <li>✅ Outlook (Desktop & Web)</li>
+                <li>✅ Apple Mail</li>
+                <li>✅ Thunderbird</li>
+                <li>✅ iOS Mail & Android Gmail</li>
+            </ul>
+        </div>
+
+        <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 20px; margin-top: 30px; border-radius: 4px;">
+            <strong>📌 Hinweis:</strong> Die DetaillierteSyntax und Implementierung finden Sie in:
+            <ul>
+                <li><code>src/main/java/com/jq/diary/service/EmailService.java</code></li>
+                <li><code>src/main/java/com/jq/diary/service/EmailTemplateProvider.java</code></li>
+                <li><code>EMAIL_TEMPLATES_GUIDE.md</code> (Ausführlicher Guide)</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>
