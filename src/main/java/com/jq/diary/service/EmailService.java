@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import com.jq.diary.entity.Ticket;
 
 @Service
-class EmailService {
+public class EmailService {
 	@Autowired
 	private MailCreateor mailCreateor;
 
@@ -54,24 +54,25 @@ class EmailService {
 		this.adminService.createTicket(new Ticket("Email to: " + address + "\nsubject: " + subject));
 	}
 
-	void sendRegistrationEmail(final String address, final String userName, final String activationLink)
+	public void sendRegistrationEmail(final String address, final String userName, final String activationLink)
 			throws EmailException {
 		final String htmlContent = this.emailTemplateProvider.getRegistrationTemplate(userName, activationLink);
 		this.send(address, "Willkommen bei Diary Cafe - Bitte aktivieren Sie Ihr Konto", htmlContent);
 	}
 
-	void sendWelcomeEmail(final String address, final String userName) throws EmailException {
+	public void sendWelcomeEmail(final String address, final String userName) throws EmailException {
 		final String htmlContent = this.emailTemplateProvider.getWelcomeTemplate(userName);
 		this.send(address, "🎉 Willkommen bei Diary Cafe!", htmlContent);
 	}
 
-	void sendPasswordResetEmail(final String address, final String userName, final String resetLink)
+	public void sendPasswordResetEmail(final String address, final String userName, final String resetLink)
 			throws EmailException {
 		final String htmlContent = this.emailTemplateProvider.getPasswordResetTemplate(userName, resetLink);
 		this.send(address, "Passwort zurücksetzen - Diary Cafe", htmlContent);
 	}
 
-	void sendNotificationEmail(final String address, final String userName, final String title, final String message)
+	public void sendNotificationEmail(final String address, final String userName, final String title,
+			final String message)
 			throws EmailException {
 		final String htmlContent = this.emailTemplateProvider.getNotificationTemplate(userName, title, message);
 		this.send(address, "📢 " + title + " - Diary Cafe", htmlContent);
