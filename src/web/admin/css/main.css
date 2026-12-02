@@ -49,11 +49,11 @@ body>element.head {
 	left: 0;
 	top: 0;
 	right: 0;
-	height: 3em;
+	height: 3rem;
 }
 
 body>element.main {
-	top: 3em;
+	top: 3rem;
 	left: 0;
 	right: 0;
 	bottom: 0;
@@ -61,17 +61,17 @@ body>element.main {
 
 body>element input {
 	position: absolute;
-	left: 1em;
-	right: 1em;
+	left: 1rem;
+	right: 1rem;
 	top: 0;
-	border-radius: 1em 1em 0 0;
+	border-radius: 1rem 1rem 0 0;
 	background: rgba(170, 170, 255, 0.075);
 }
 
 body>element>buttons {
 	position: relative;
 	width: 100%;
-	padding: 0.5em;
+	padding: 0.5rem;
 	z-index: 8;
 	opacity: 0.8;
 	white-space: nowrap;
@@ -80,19 +80,19 @@ body>element>buttons {
 }
 
 buttons button {
-	margin: 0 0.25em;
+	margin: 0 0.25rem;
 }
 
 button {
 	background: var(--background-clickable);
 	transition: var(--transition-clickable);
-	border: solid 1px rgba(0, 0, 0, 0.1);
-	padding: 0.5em 1em;
-	border-radius: 1em;
+	border: solid 0.0625rem rgba(0, 0, 0, 0.1);
+	padding: 0.5rem 1rem;
+	border-radius: 1rem;
 	outline: none;
 	cursor: pointer;
 	font: inherit;
-	font-size: 0.8em;
+	font-size: 0.8rem;
 }
 
 button:hover {
@@ -100,26 +100,26 @@ button:hover {
 }
 
 msg {
-	font-size: 0.7em;
+	font-size: 0.7rem;
 	cursor: pointer;
 }
 
 login {
 	position: fixed;
-	width: 40em;
+	width: 40rem;
 	background: rgba(230, 230, 230, 0.95);
 	z-index: 9;
 	left: 50%;
-	margin-left: -20em;
-	top: 3em;
-	padding: 1em;
-	border-radius: 1em;
-	box-shadow: 0 0 5em rgba(0, 0, 0, 0.3);
+	margin-left: -20rem;
+	top: 3rem;
+	padding: 1rem;
+	border-radius: 1rem;
+	box-shadow: 0 0 5rem rgba(0, 0, 0, 0.3);
 }
 
 login input {
 	width: 100%;
-	margin-bottom: 1em;
+	margin-bottom: 1rem;
 }
 
 tabHeader {
@@ -128,7 +128,7 @@ tabHeader {
 	width: 100%;
 	position: relative;
 	display: block;
-	padding: 0 0.75em;
+	padding: 0 0.75rem;
 }
 
 tabBody {
@@ -136,7 +136,7 @@ tabBody {
 	width: 100%;
 	position: relative;
 	overflow-x: hidden;
-	height: calc(100% - 2.5em);
+	height: calc(100% - 2.5rem);
 }
 
 tabBody>container {
@@ -153,7 +153,7 @@ tabBody element {
 	display: inline-block;
 	position: absolute;
 	width: 33.333%;
-	min-height: 10em;
+	min-height: 10rem;
 	left: 0;
 	box-sizing: border-box;
 	overflow-y: auto;
@@ -164,8 +164,8 @@ tab {
 	position: relative;
 	display: inline-block;
 	cursor: pointer;
-	padding: 0.75em 1em;
-	border-radius: 1em 1em 0 0;
+	padding: 0.75rem 1rem;
+	border-radius: 1rem 1rem 0 0;
 }
 
 tab.selected {
@@ -185,47 +185,47 @@ sql {
 }
 
 log {
-	padding-top: 1.6em;
+	padding-top: 1.6rem;
 }
 
 input {
 	border: none;
-	border-radius: 1em;
-	padding: 0.25em 0.75em;
+	border-radius: 1rem;
+	padding: 0.25rem 0.75rem;
 	outline: none !important;
 	appearance: none !important;
-	font-size: 1em;
+	font-size: 1rem;
 }
 
 sql {
 	font-family: monospace;
 	overflow: auto;
-	border-top: solid 2em transparent;
+	border-top: solid 2rem transparent;
 	text-align: left;
 }
 
 sql div.object {
-	border-left: solid transparent 1em;
-	border-right: solid transparent 1em;
+	border-left: solid transparent 1rem;
+	border-right: solid transparent 1rem;
 	overflow: auto;
 }
 
 sql ul.array {
 	margin: 0;
 	list-style-type: none;
-	padding-left: 1em;
+	padding-left: 1rem;
 }
 
 sql li {
 	background-color: rgba(0, 0, 0, 0.05);
-	border-radius: 0.5em;
-	margin: 0em 0.5em 0.5em 1.5em;
-	padding: 1em 0;
+	border-radius: 0.5rem;
+	margin: 0rem 0.5rem 0.5rem 1.5rem;
+	padding: 1rem 0;
 }
 
 sql span.key {
-	padding-left: 1em;
-	margin-right: 0.75em;
+	padding-left: 1rem;
+	margin-right: 0.75rem;
 	color: darkblue;
 }
 
