@@ -4,7 +4,10 @@
 	--background-clickable-highlight: rgba(255, 255, 190, 0.7);
 	--background-content: rgba(255, 255, 255, 0.6);
 	--color-clickable: black;
-}
+
+	--font-size-small: 0.875rem;
+	--font-size-normal: 1rem;
+	--font-size-big: 1.5rem;}
 
 @font-face {
 	font-family: 'Comfortaa';
@@ -92,7 +95,7 @@ button {
 	outline: none;
 	cursor: pointer;
 	font: inherit;
-	font-size: 0.8rem;
+	font-size: var(--font-size-small);
 }
 
 button:hover {
@@ -100,7 +103,7 @@ button:hover {
 }
 
 msg {
-	font-size: 0.7rem;
+	font-size: var(--font-size-small);
 	cursor: pointer;
 }
 
@@ -194,7 +197,7 @@ input {
 	padding: 0.25rem 0.75rem;
 	outline: none !important;
 	appearance: none !important;
-	font-size: 1rem;
+	font-size: var(--font-size-normal);
 }
 
 sql {
