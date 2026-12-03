@@ -194,6 +194,15 @@ class ViewCalendar extends HTMLElement {
 	text-overflow: ellipsis;
 	cursor: pointer;
 	position: relative;
+}
+.bronze {
+	background: #CD7F32;
+}
+.silver {
+	background: #C0C0C0;
+}
+.gold {
+	background: #FFD700;
 }`;
 		var wrapper = document.createElement('div');
 		wrapper.classList.add('calendar-wrapper');
@@ -415,7 +424,9 @@ class ViewCalendar extends HTMLElement {
 			list.className = 'event-list';
 			dayEvents.forEach(ev => {
 				const pill = document.createElement('div');
-				pill.className = 'event-pill';
+				pill.classList.add('event-pill');
+				if (ev.rating)
+					pill.classList.add(ev.rating < 0.3333 ? 'bronze' : ratio < 0.6666 ? 'silver' : 'gold');
 				pill.textContent = ev.name;
 				list.appendChild(pill);
 			});
