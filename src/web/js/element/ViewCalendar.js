@@ -196,13 +196,13 @@ class ViewCalendar extends HTMLElement {
 	position: relative;
 }
 .bronze {
-	background: #CD7F32;
+	background: #CD7F3230;
 }
 .silver {
-	background: #C0C0C0;
+	background: #C0C0C030;
 }
 .gold {
-	background: #FFD700;
+	background: #FFD70030;
 }`;
 		var wrapper = document.createElement('div');
 		wrapper.classList.add('calendar-wrapper');
