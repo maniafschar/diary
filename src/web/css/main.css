@@ -484,6 +484,7 @@ body h1 {
 
 body h2 {
 	font-size: var(--font-size-big);
+	font-weight: normal;
 	margin-top: 0.5rem;
 }
 
@@ -512,9 +513,6 @@ body h3 {
 .marketing-hero h1 {
 	max-width: 56rem;
 	margin: 0 auto 1rem;
-	font-size: var(--font-size-big);
-	font-weight: bold;
-	line-height: 1.25;
 }
 
 .marketing-lead {
@@ -563,8 +561,6 @@ body h3 {
 .account-login,
 .registration h2 {
 	margin: 0 0 0.75rem;
-	font-size: var(--font-size-big);
-	line-height: 1.35;
 }
 
 .marketing-feature p,
@@ -646,7 +642,6 @@ body>h2 {
 	filter: var(--shadow-icon);
 	z-index: 4;
 	max-width: 100%;
-	font-size: var(--font-size-big);
 	right: 3rem;
 }
 
