@@ -13,7 +13,8 @@
 
 	--font-size-small: 0.875rem;
 	--font-size-normal: 1rem;
-	--font-size-big: 1.5rem;}
+	--font-size-big: 1.5rem;
+}
 
 @font-face {
 	font-family: 'Comfortaa';
@@ -359,8 +360,10 @@ body>imprint.open>.imprint-panel {
 
 	body>main>navigation button.icon span {
 		max-width: 100%;
-		font-size: var(--font-size-small);
+		font-size: 0.6rem;
 		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	body>main>navigation button.icon.selected::before {
@@ -607,7 +610,7 @@ body h3 {
 	transition: transform 200ms ease;
 }
 
-.faq-list details[open] > summary::before {
+.faq-list details[open]>summary::before {
 	transform: rotate(90deg);
 }
 
