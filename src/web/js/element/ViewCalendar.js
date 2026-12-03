@@ -426,7 +426,7 @@ class ViewCalendar extends HTMLElement {
 				const pill = document.createElement('div');
 				pill.classList.add('event-pill');
 				if (ev.rating)
-					pill.classList.add(ev.rating < 0.3333 ? 'bronze' : ratio < 0.6666 ? 'silver' : 'gold');
+					pill.classList.add(ev.rating < 0.3333 ? 'bronze' : ev.rating < 0.6666 ? 'silver' : 'gold');
 				pill.textContent = ev.name;
 				list.appendChild(pill);
 			});
