@@ -545,14 +545,6 @@ class action {
 		const content = document.querySelector('dialog-popup').content();
 		const error = content.querySelector('error');
 		error.innerText = '';
-		const table = document.querySelector('view-table');
-		let ids = [];
-		table.table().querySelectorAll('tr.selected').forEach(e => ids.push(table.list[e.getAttribute('i')].id));
-
-		if (ids.length === 0) {
-			error.innerText = 'Selektiere Einträge aus der Liste aus.';
-			return;
-		}
 
 		// Filtere nach ausgewählten Jahren
 		const selectedYears = new Set();
@@ -564,7 +556,7 @@ class action {
 		});
 
 		if (selectedYears.size === 0) {
-			error.innerText = 'Wähle mindestens ein Jahr aus.';
+			error.innerText = 'Wähle ein Jahr aus.';
 			return;
 		}
 
