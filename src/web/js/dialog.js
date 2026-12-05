@@ -433,6 +433,51 @@ element {
 		dialog.export('action.export("pdf")', 'PDF erzeugen', () => { });
 	}
 
+	static pdfExport() {
+		// Bestimme die Jahres-Grenzen basierend auf verfügbaren Events
+		const currentYear = new Date().getFullYear();
+		const events = document.querySelector('view-table')?.table()?.querySelectorAll('tr[data-id]') || [];
+		const years = new Set();
+		
+		events.forEach(row => {
+			const dateStr = row.querySelector('td:nth-child(2)')?.innerText; // Annahme: 2. Spalte ist das Datum
+			if (dateStr) {
+				const year = dateStr.match(/\d{4}/)?.[0];
+				if (year) years.add(parseInt(year));
+			}
+		});
+		
+		if (years.size === 0) {
+			// Fallback: Wenn keine Jahrsangaben gefunden, aktuelle Jahr
+			years.add(currentYear);
+		}
+		
+		const sortedYears = Array.from(years).sort((a, b) => b - a); // Neueste zuerst
+		
+		dialog.export('action.pdfExportDownload()', 'PDF Export', (popup) => {
+			const element = popup.appendChild(document.createElement('element'));
+			element.appendChild(document.createElement('label')).innerText = 'Jahre filtern';
+			const value = element.appendChild(document.createElement('value'));
+			
+			// Erstelle Checkboxen für jedes Jahr
+			sortedYears.forEach(year => {
+				const isCurrentOrPrevious = year === currentYear || year === currentYear - 1;
+				const checkbox = value.appendChild(document.createElement('input-checkbox'));
+				checkbox.setAttribute('label', year === currentYear ? `Dieses Jahr (${year})` : `${year}`);
+				checkbox.setAttribute('name', `year-${year}`);
+				if (isCurrentOrPrevious) {
+					checkbox.click(); // Standardmäßig aktuelles und vorheriges Jahr aktivieren
+				}
+			});
+			
+			// Info-Text
+			const info = element.appendChild(document.createElement('label'));
+			info.innerText = `Verfügbar: ${Math.min(sortedYears.length, sortedYears[0] - sortedYears[sortedYears.length - 1] + 1)} Jahre`;
+			info.style.fontSize = '0.9em';
+			info.style.color = '#666';
+		});
+	}
+
 	static email() {
 		dialog.export('action.export("email")', 'Email senden', popup => {
 			dialog.createField(popup.appendChild(document.createElement('element')), 'Email', 'emails').parentElement.appendChild(document.createElement('input-selection')).addEventListener('changed', event => {

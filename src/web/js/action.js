@@ -540,6 +540,56 @@ class action {
 		} else
 			api.event.postPdf(ids, () => document.dispatchEvent(new CustomEvent('popup')));
 	}
+
+	static pdfExportDownload() {
+		const content = document.querySelector('dialog-popup').content();
+		const error = content.querySelector('error');
+		error.innerText = '';
+		const table = document.querySelector('view-table');
+		let ids = [];
+		table.table().querySelectorAll('tr.selected').forEach(e => ids.push(table.list[e.getAttribute('i')].id));
+
+		if (ids.length === 0) {
+			error.innerText = 'Selektiere Einträge aus der Liste aus.';
+			return;
+		}
+
+		// Filtere nach ausgewählten Jahren
+		const selectedYears = new Set();
+		content.querySelectorAll('input-checkbox[name^="year-"]').forEach(checkbox => {
+			if (checkbox.querySelector('input[type="checkbox"]').checked) {
+				const year = parseInt(checkbox.getAttribute('name').replace('year-', ''));
+				selectedYears.add(year);
+			}
+		});
+
+		if (selectedYears.size === 0) {
+			error.innerText = 'Wähle mindestens ein Jahr aus.';
+			return;
+		}
+
+		// Filtere Events nach ausgewählten Jahren
+		const filteredIds = [];
+		const allEvents = table.list;
+		allEvents.forEach(event => {
+			if (ids.includes(event.id)) {
+				const eventYear = new Date(event.date).getFullYear();
+				if (selectedYears.has(eventYear)) {
+					filteredIds.push(event.id);
+				}
+			}
+		});
+
+		if (filteredIds.length === 0) {
+			error.innerText = 'Keine Einträge für die ausgewählten Jahre gefunden.';
+			return;
+		}
+
+		// Starte PDF-Download
+		api.event.postPdfExport(filteredIds, () => {
+			document.dispatchEvent(new CustomEvent('popup'));
+		});
+	}
 }
 
 window.addEventListener('resize', action.resize);

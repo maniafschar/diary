@@ -40,6 +40,8 @@ import com.jq.diary.service.PdfService;
 import com.jq.diary.service.PushNotificationService;
 import com.jq.diary.util.Utilities;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 @RestController
 @RequestMapping("api/event")
 public class EventApi extends ApplicationApi {
@@ -246,9 +248,28 @@ public class EventApi extends ApplicationApi {
 	}
 
 	@PostMapping(path = "pdf")
-	public void postPdf(@RequestHeader final BigInteger contactId, @RequestHeader final BigInteger clientId,
-			@RequestBody final List<BigInteger> eventIds) throws IOException {
-		this.pdfService.create();
+	public void getPdfExport(@RequestHeader final BigInteger contactId, @RequestHeader final BigInteger clientId,
+			@RequestBody final List<BigInteger> eventIds, 
+			final HttpServletResponse response) throws IOException {
+		final Contact contact = this.authorizationService.requireContact(contactId, clientId);
+		final List<Event> events = this.id2events(contactId, clientId, eventIds);
+		
+		if (events.isEmpty()) {
+			response.sendError(400, "Keine Events ausgewählt");
+			return;
+		}
+		
+		// PDF generieren
+		java.io.ByteArrayOutputStream pdfOutput = this.pdfService.createPdfExport(events);
+		
+		// Response für Stream-Download konfigurieren
+		response.setContentType("application/pdf");
+		response.setHeader("Content-Disposition", "attachment; filename=diary-export.pdf");
+		response.setContentLength(pdfOutput.size());
+		
+		// PDF als Stream zum Client senden
+		response.getOutputStream().write(pdfOutput.toByteArray());
+		response.getOutputStream().flush();
 	}
 
 	@PostMapping(path = "email", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

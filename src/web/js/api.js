@@ -289,6 +289,30 @@ class api {
 				body: eventIds,
 				success: success
 			});
+		},
+
+		postPdfExport(eventIds, success) {
+			api.ajax({
+				url: 'event/pdf',
+				method: 'POST',
+				body: eventIds,
+				responseType: 'blob',
+				success(blob) {
+					// Erstelle einen Download-Link und starte den Download
+					const url = window.URL.createObjectURL(blob);
+					const link = document.createElement('a');
+					link.href = url;
+					link.download = `diary-export-${new Date().toISOString().split('T')[0]}.pdf`;
+					document.body.appendChild(link);
+					link.click();
+					document.body.removeChild(link);
+					window.URL.revokeObjectURL(url);
+					
+					if (success) {
+						success();
+					}
+				}
+			});
 		}
 	}
 
@@ -504,17 +528,25 @@ class api {
 		if (!param.method)
 			param.method = 'GET';
 		var xhr = new XMLHttpRequest();
+		
+		// Set responseType if specified (e.g., 'blob' for PDF downloads)
+		if (param.responseType) {
+			xhr.responseType = param.responseType;
+		}
+		
 		xhr.onreadystatechange = function () {
 			if (xhr.readyState == 4) {
 				if (!param.noProgressBar && api.progressbar)
 					document.dispatchEvent(new CustomEvent('progressbar'));
 				if (xhr.status >= 200 && xhr.status < 300) {
 					if (param.success) {
-						var response = xhr.responseText;
-						if (response && (response.indexOf('{') === 0 || response.indexOf('[') === 0)) {
-							try {
-								response = JSON.parse(xhr.responseText)
-							} catch (e) {
+						var response = param.responseType === 'blob' ? xhr.response : xhr.responseText;
+						if (!param.responseType || param.responseType !== 'blob') {
+							if (response && (response.indexOf('{') === 0 || response.indexOf('[') === 0)) {
+								try {
+									response = JSON.parse(xhr.responseText)
+								} catch (e) {
+								}
 							}
 						}
 						param.success(response);
