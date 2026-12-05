@@ -2,9 +2,16 @@ package com.jq.diary.service;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Collections;
+import java.util.Date;
+import java.util.GregorianCalendar;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -22,6 +29,7 @@ import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.VerticalAlignment;
+import com.jq.diary.entity.Contact;
 import com.jq.diary.entity.Event;
 import com.jq.diary.entity.EventImage;
 import com.jq.diary.entity.Location;
@@ -48,21 +56,28 @@ public class PdfService {
 	/**
 	 * Generiert ein PDF-Export für eine Liste von Events.
 	 * Die Events werden chronologisch sortiert und mit verschiedenen Layouts
-	 * präsentiert.
+	 * präsentiert. Beginnt mit einer Willkommensseite mit Statistiken.
 	 */
 	public ByteArrayOutputStream createPdfExport(final List<Event> events) throws IOException {
 		if (events == null || events.isEmpty()) {
 			throw new IllegalArgumentException("Events liste ist leer");
 		}
 
-		// Sortiere Events chronologisch (neueste zuerst)
-		Collections.sort(events, (a, b) -> b.getDate().compareTo(a.getDate()));
+		// Sortiere Events chronologisch (älteste zuerst für Statistiken)
+		Collections.sort(events, (a, b) -> a.getDate().compareTo(b.getDate()));
 
 		final ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
 		final PdfWriter writer = new PdfWriter(outputStream);
 		final PdfDocument pdfDoc = new PdfDocument(writer);
 		final Document document = new Document(pdfDoc);
-		document.setMargins(MARGIN, MARGIN, MARGIN, MARGIN);
+		document.setMargins(30, 30, 30, 30);
+
+		// Willkommensseite
+		this.addWelcomePage(document, events);
+		document.add(new Paragraph("\n").setFontSize(12));
+
+		// Sortiere Events neu: neueste zuerst
+		Collections.sort(events, (a, b) -> b.getDate().compareTo(a.getDate()));
 
 		final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
 		final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm");
@@ -95,6 +110,115 @@ public class PdfService {
 
 		document.close();
 		return outputStream;
+	}
+
+	/**
+	 * Erstellt eine Willkommensseite mit Statistiken
+	 */
+	private void addWelcomePage(final Document document, final List<Event> events) {
+		final Calendar cal = new GregorianCalendar();
+		final int currentYear = cal.get(Calendar.YEAR);
+
+		// Statistiken berechnen
+		int totalEvents = events.size();
+		int thisYearCount = 0;
+		double totalRating = 0;
+		int ratedCount = 0;
+		final Set<String> uniqueLocations = new HashSet<>();
+		final Set<String> uniqueHashtags = new HashSet<>();
+		final Set<String> uniqueContacts = new HashSet<>();
+		Date earliestDate = null;
+		Date latestDate = null;
+
+		for (final Event event : events) {
+			if (event.getDate() != null) {
+				final Calendar eventCal = new GregorianCalendar();
+				eventCal.setTime(event.getDate());
+				if (eventCal.get(Calendar.YEAR) == currentYear) {
+					thisYearCount++;
+				}
+
+				if (earliestDate == null || event.getDate().before(earliestDate)) {
+					earliestDate = event.getDate();
+				}
+				if (latestDate == null || event.getDate().after(latestDate)) {
+					latestDate = event.getDate();
+				}
+			}
+
+			if (event.getLocation() != null && event.getLocation().getName() != null) {
+				uniqueLocations.add(event.getLocation().getName());
+			}
+
+			if (event.getHashtags() != null && !event.getHashtags().isEmpty()) {
+				final String[] tags = event.getHashtags().split("\\s+");
+				for (final String tag : tags) {
+					uniqueHashtags.add(tag);
+				}
+			}
+
+			if (event.getContactEvents() != null) {
+				for (final com.jq.diary.entity.ContactEvent ce : event.getContactEvents()) {
+					if (ce.getContact() != null) {
+						uniqueContacts.add(ce.getContact().getName());
+					}
+				}
+			}
+
+			if (event.getRating() != null && event.getRatingCount() != null && event.getRatingCount() > 0) {
+				totalRating += event.getRating();
+				ratedCount += event.getRatingCount();
+			}
+		}
+
+		// Willkommenstext
+		document.add(new Paragraph("Reisetagebuch").setFontSize(28).setMarginBottom(5));
+		document.add(new Paragraph(String.valueOf(currentYear))
+				.setFontSize(16).setMarginBottom(20).setFontColor(ColorConstants.DARK_GRAY));
+
+		// Statistiken
+		document.add(new Paragraph("Statistiken").setFontSize(14).setMarginBottom(10));
+
+		final Table statsTable = new Table(2);
+		statsTable.setWidth(400);
+		statsTable.setMarginBottom(20);
+
+		this.addStatRow(statsTable, "Gesamtzahl Einträge", String.valueOf(totalEvents));
+		this.addStatRow(statsTable, "Einträge dieses Jahr", String.valueOf(thisYearCount));
+		this.addStatRow(statsTable, "Besuchte Orte", String.valueOf(uniqueLocations.size()));
+		this.addStatRow(statsTable, "Eindeutige Hashtags", String.valueOf(uniqueHashtags.size()));
+		this.addStatRow(statsTable, "Verschiedene Personen", String.valueOf(uniqueContacts.size()));
+
+		if (ratedCount > 0) {
+			final double avgRating = totalRating / ratedCount;
+			this.addStatRow(statsTable, "Durchschnittliche Bewertung", String.format("%.1f / 5.0", avgRating));
+		}
+
+		if (earliestDate != null) {
+			final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
+			final String dateRange = dateFormat.format(earliestDate);
+			if (latestDate != null) {
+				this.addStatRow(statsTable, "Zeitraum", dateRange + " bis " + dateFormat.format(latestDate));
+			}
+		}
+
+		document.add(statsTable);
+
+		// Seitenumbruch
+		document.add(new Paragraph("\n\n\n\n\n\n\n\n\n\n"));
+	}
+
+	private void addStatRow(final Table table, final String label, final String value) {
+		final Cell labelCell = new Cell();
+		labelCell.setBorder(Border.NO_BORDER);
+		labelCell.add(new Paragraph(label).setFontSize(10).setMarginBottom(5));
+		table.addCell(labelCell);
+
+		final Cell valueCell = new Cell();
+		valueCell.setBorder(Border.NO_BORDER);
+		valueCell.setTextAlignment(TextAlignment.RIGHT);
+		valueCell.add(new Paragraph(value).setFontSize(10).setMarginBottom(5));
+		table.addCell(valueCell);
 	}
 
 	/**
@@ -214,38 +338,106 @@ public class PdfService {
 
 	/**
 	 * Fügt die Kopfzeile mit Datum, Uhrzeit und Ort hinzu
+	 * Format: Datum Uhrzeit (nebeneinander, kleinere Schriftgröße, nicht fett)
+	 *         Adresse (direkt darunter)
 	 */
 	private void addHeader(final Document document, final Event event, final SimpleDateFormat dateFormat,
 			final SimpleDateFormat timeFormat) throws IOException {
-		// Datum + Uhrzeit + Ort in einer Zeile
+		// Datum und Uhrzeit nebeneinander mit Leerzeichen
 		final StringBuilder header = new StringBuilder();
 		header.append(dateFormat.format(event.getDate()));
 
 		if (event.getDate() != null) {
-			header.append(" • ").append(timeFormat.format(event.getDate()));
-		}
-
-		final Location location = event.getLocation();
-		if (location != null && location.getName() != null) {
-			header.append(" • ").append(location.getName());
+			header.append(" ").append(timeFormat.format(event.getDate()));
 		}
 
 		final Paragraph headerPara = new Paragraph(header.toString())
-				.setFontSize(12)
-				.setMarginBottom(8);
+				.setFontSize(10)
+				.setMarginBottom(2);
 		document.add(headerPara);
 
-		// Koordinaten als Platzhalter (optional)
-		if (location != null && location.getLatitude() != null && location.getLongitude() != null) {
-			final Paragraph coordPara = new Paragraph(
-					"📍 " + String.format("%.4f, %.4f", location.getLatitude(), location.getLongitude()))
-					.setFontSize(8)
-					.setFontColor(ColorConstants.GRAY)
-					.setMarginBottom(5);
-			document.add(coordPara);
+		// Ortsname und Adresse darunter
+		final Location location = event.getLocation();
+		if (location != null) {
+			if (location.getName() != null) {
+				document.add(new Paragraph(location.getName())
+						.setFontSize(9)
+						.setMarginBottom(1));
+			}
+
+			if (location.getAddress() != null) {
+				document.add(new Paragraph(location.getAddress())
+						.setFontSize(8)
+						.setFontColor(ColorConstants.DARK_GRAY)
+						.setMarginBottom(10));
+			}
+
+			// OpenStreetMap Kartenausschnitt statt Koordinaten
+			if (location.getLatitude() != null && location.getLongitude() != null) {
+				this.addOsmMapThumbnail(document, location);
+			}
 		}
 
-		document.add(new Paragraph("").setMarginBottom(5)); // Kleiner Abstand
+		document.add(new Paragraph("").setMarginBottom(5));
+	}
+
+	/**
+	 * Fügt einen kleinen OpenStreetMap Kartenausschnitt hinzu
+	 */
+	private void addOsmMapThumbnail(final Document document, final Location location) throws IOException {
+		try {
+			final String lat = String.format("%.4f", location.getLatitude());
+			final String lon = String.format("%.4f", location.getLongitude());
+			final int zoom = 15;
+
+			// OpenStreetMap Static Map API URL
+			final String mapUrl = String.format(
+					"https://staticmap.openstreetmap.de/staticmap.php?center=%s,%s&zoom=%d&size=400x200&maptype=mapnik&markers=%s,%s,red",
+					lat, lon, zoom, lat, lon);
+
+			try {
+				final byte[] mapImage = this.downloadImage(mapUrl);
+				if (mapImage != null && mapImage.length > 0) {
+					final Image image = new Image(ImageDataFactory.create(mapImage));
+					image.scaleToFit(150, 100);
+					final Paragraph mapPara = new Paragraph();
+					mapPara.add(image);
+					mapPara.setMarginBottom(10);
+					document.add(mapPara);
+				}
+			} catch (final Exception e) {
+				System.err.println("Fehler beim Laden der OpenStreetMap: " + e.getMessage());
+			}
+		} catch (final Exception e) {
+			System.err.println("Fehler beim Erstellen des Kartenausschnitts: " + e.getMessage());
+		}
+	}
+
+	/**
+	 * Lädt ein Bild von einer URL herunter
+	 */
+	private byte[] downloadImage(final String urlString) {
+		try {
+			final java.net.URL url = new java.net.URL(urlString);
+			final java.net.URLConnection connection = url.openConnection();
+			connection.setConnectTimeout(5000);
+			connection.setReadTimeout(5000);
+			connection.setRequestProperty("User-Agent",
+					"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+
+			try (final java.io.InputStream input = connection.getInputStream();
+					final ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+				int nRead;
+				final byte[] data = new byte[16384];
+				while ((nRead = input.read(data, 0, data.length)) != -1) {
+					buffer.write(data, 0, nRead);
+				}
+				return buffer.toByteArray();
+			}
+		} catch (final Exception e) {
+			System.err.println("Fehler beim Download der Karte: " + e.getMessage());
+			return null;
+		}
 	}
 
 	/**
@@ -289,21 +481,20 @@ public class PdfService {
 	/**
 	 * Erstellt eine Collage aus allen Bildern
 	 * Maximal 2 Bilder nebeneinander (50% Breite pro Bild)
+	 * Zeigt ALLE Bilder an, nicht begrenzt auf 4
 	 */
 	private void addImageCollage(final Cell cell, final Event event, final float maxWidth) throws IOException {
 		if (event.getEventImages() == null || event.getEventImages().isEmpty()) {
-			return; // Keine Bilder vorhanden
+			return;
 		}
 
 		final List<EventImage> images = event.getEventImages();
 		final int imageCount = images.size();
-		final float imageWidth = maxWidth / 2 - 2; // 50% mit kleinem Abstand
+		final float imageWidth = maxWidth / 2 - 2;
 
 		if (imageCount == 1) {
-			// Ein Bild: Volle Breite
 			this.addImage(cell, images.get(0).getImage(), maxWidth);
 		} else if (imageCount == 2) {
-			// Zwei Bilder nebeneinander
 			final Table twoImageTable = new Table(new float[] { imageWidth, imageWidth });
 			twoImageTable.setWidth(maxWidth);
 			twoImageTable.setMarginBottom(5);
@@ -317,40 +508,29 @@ public class PdfService {
 			}
 			cell.add(twoImageTable);
 		} else {
-			// Drei oder mehr: 2 oben, Rest darunter
-			final Table topTable = new Table(new float[] { imageWidth, imageWidth });
-			topTable.setWidth(maxWidth);
-			topTable.setMarginBottom(5);
+			// Drei oder mehr Bilder: 2 pro Reihe
+			int processedImages = 0;
+			while (processedImages < imageCount) {
+				final Table rowTable = new Table(new float[] { imageWidth, imageWidth });
+				rowTable.setWidth(maxWidth);
+				rowTable.setMarginBottom(5);
 
-			// Top Row: Erste zwei Bilder
-			for (int i = 0; i < 2; i++) {
-				final Cell imgCell = new Cell();
-				imgCell.setBorder(Border.NO_BORDER);
-				imgCell.setPadding(0);
-				this.addImage(imgCell, images.get(i).getImage(), imageWidth);
-				topTable.addCell(imgCell);
+				for (int i = 0; i < 2 && processedImages < imageCount; i++, processedImages++) {
+					final Cell imgCell = new Cell();
+					imgCell.setBorder(Border.NO_BORDER);
+					imgCell.setPadding(0);
+					this.addImage(imgCell, images.get(processedImages).getImage(), imageWidth);
+					rowTable.addCell(imgCell);
+				}
+
+				// Fülle letzte Zelle wenn ungerade Anzahl
+				if (processedImages % 2 == 1) {
+					final Cell emptyCell = new Cell();
+					emptyCell.setBorder(Border.NO_BORDER);
+					rowTable.addCell(emptyCell);
+				}
+				cell.add(rowTable);
 			}
-			cell.add(topTable);
-
-			// Bottom Row: Restliche Bilder
-			final Table bottomTable = new Table(new float[] { imageWidth, imageWidth });
-			bottomTable.setWidth(maxWidth);
-
-			for (int i = 2; i < Math.min(4, imageCount); i++) {
-				final Cell imgCell = new Cell();
-				imgCell.setBorder(Border.NO_BORDER);
-				imgCell.setPadding(0);
-				this.addImage(imgCell, images.get(i).getImage(), imageWidth);
-				bottomTable.addCell(imgCell);
-			}
-
-			// Fülle letzte Zelle wenn ungerade Anzahl
-			if ((imageCount - 2) % 2 == 1) {
-				final Cell emptyCell = new Cell();
-				emptyCell.setBorder(Border.NO_BORDER);
-				bottomTable.addCell(emptyCell);
-			}
-			cell.add(bottomTable);
 		}
 	}
 
@@ -372,15 +552,22 @@ public class PdfService {
 			for (int i = fullStars + (hasHalfStar ? 1 : 0); i < 5; i++)
 				stars.append("☆");
 
-			document.add(new Paragraph(stars.toString()).setFontSize(11).setMarginBottom(5));
+			document.add(new Paragraph(stars.toString()).setFontSize(11).setMarginBottom(8));
 		}
 
-		// Hashtags formatiert (ohne Label)
+		// Hashtags formatiert horizontal (nebeneinander)
 		if (event.getHashtags() != null && !event.getHashtags().isEmpty()) {
 			final String[] tags = event.getHashtags().split("\\s+");
-			for (final String tag : tags) {
-				document.add(new Paragraph(tag).setFontSize(9).setFontColor(ColorConstants.BLUE).setMarginBottom(3));
+			final Paragraph tagsPara = new Paragraph();
+			for (int i = 0; i < tags.length; i++) {
+				if (i > 0)
+					tagsPara.add(" ");
+				tagsPara.add(new Paragraph(tags[i])
+						.setFontSize(9)
+						.setFontColor(ColorConstants.BLUE));
 			}
+			tagsPara.setMarginBottom(8);
+			document.add(tagsPara);
 		}
 
 		// Teilnehmer-Namen (ohne Anzahl)
@@ -413,15 +600,22 @@ public class PdfService {
 			for (int i = fullStars + (hasHalfStar ? 1 : 0); i < 5; i++)
 				stars.append("☆");
 
-			cell.add(new Paragraph(stars.toString()).setFontSize(11).setMarginBottom(5));
+			cell.add(new Paragraph(stars.toString()).setFontSize(11).setMarginBottom(8));
 		}
 
-		// Hashtags formatiert (ohne Label)
+		// Hashtags formatiert horizontal (nebeneinander)
 		if (event.getHashtags() != null && !event.getHashtags().isEmpty()) {
 			final String[] tags = event.getHashtags().split("\\s+");
-			for (final String tag : tags) {
-				cell.add(new Paragraph(tag).setFontSize(9).setFontColor(ColorConstants.BLUE).setMarginBottom(3));
+			final Paragraph tagsPara = new Paragraph();
+			for (int i = 0; i < tags.length; i++) {
+				if (i > 0)
+					tagsPara.add(" ");
+				tagsPara.add(new Paragraph(tags[i])
+						.setFontSize(9)
+						.setFontColor(ColorConstants.BLUE));
 			}
+			tagsPara.setMarginBottom(8);
+			cell.add(tagsPara);
 		}
 
 		// Teilnehmer-Namen (ohne Anzahl)
