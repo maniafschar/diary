@@ -549,10 +549,8 @@ class action {
 		// Filtere nach ausgewählten Jahren
 		const selectedYears = new Set();
 		content.querySelectorAll('input-checkbox[name^="year-"]').forEach(checkbox => {
-			if (checkbox.querySelector('input[type="checkbox"]').checked) {
-				const year = parseInt(checkbox.getAttribute('name').replace('year-', ''));
-				selectedYears.add(year);
-			}
+			if (checkbox.getAttribute('checked') == 'true')
+				selectedYears.add(parseInt(checkbox.getAttribute('name').replace('year-', '')));
 		});
 
 		if (selectedYears.size === 0) {

@@ -469,10 +469,6 @@ element {
 		});
 
 		// Info-Text
-		const info = element.appendChild(document.createElement('label'));
-		info.innerText = `Verfügbar: ${Math.min(sortedYears.length, sortedYears[0] - sortedYears[sortedYears.length - 1] + 1)} Jahre`;
-		info.style.fontSize = '0.9em';
-		info.style.color = '#666';
 		popup.appendChild(document.createElement('error'));
 		var buttonDiv = dialog.createButton(popup, 'action.pdfDownload()');
 		buttonDiv.querySelector('button').innerText = 'PDF Export';
