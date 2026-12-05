@@ -562,13 +562,12 @@ class action {
 
 		// Filtere Events nach ausgewählten Jahren
 		const filteredIds = [];
-		const allEvents = table.list;
+		const allEvents = document.querySelector('view-table').list;
 		allEvents.forEach(event => {
 			if (ids.includes(event.id)) {
 				const eventYear = new Date(event.date).getFullYear();
-				if (selectedYears.has(eventYear)) {
+				if (selectedYears.has(eventYear))
 					filteredIds.push(event.id);
-				}
 			}
 		});
 
