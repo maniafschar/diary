@@ -2,8 +2,6 @@ package com.jq.diary.service;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Collections;
@@ -28,11 +26,7 @@ import com.itextpdf.layout.element.Image;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.properties.TextAlignment;
-import com.itextpdf.layout.properties.VerticalAlignment;
-import com.jq.diary.entity.Contact;
-import com.jq.diary.entity.Event;
-import com.jq.diary.entity.EventImage;
-import com.jq.diary.entity.Location;
+import com.itextpdf.layout.properties.VerticalAlignment;;
 import com.jq.diary.repository.Repository.Attachment;
 
 @Component
@@ -120,7 +114,7 @@ public class PdfService {
 		final int currentYear = cal.get(Calendar.YEAR);
 
 		// Statistiken berechnen
-		int totalEvents = events.size();
+		final int totalEvents = events.size();
 		int thisYearCount = 0;
 		double totalRating = 0;
 		int ratedCount = 0;
@@ -345,7 +339,7 @@ public class PdfService {
 			final SimpleDateFormat timeFormat) throws IOException {
 		// Datum und Uhrzeit nebeneinander mit Leerzeichen
 		final StringBuilder header = new StringBuilder();
-		header.append(dateFormat.format(event.getDate()));
+		h end(dateFormat.format(event.getDate()));
 
 		if (event.getDate() != null) {
 			header.append(" ").append(timeFormat.format(event.getDate()));
