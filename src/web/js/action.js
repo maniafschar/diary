@@ -562,11 +562,9 @@ class action {
 		const filteredIds = [];
 		const allEvents = document.querySelector('view-table').list;
 		allEvents.forEach(event => {
-			if (ids.includes(event.id)) {
-				const eventYear = new Date(event.date).getFullYear();
-				if (selectedYears.has(eventYear))
-					filteredIds.push(event.id);
-			}
+			const eventYear = new Date(event.date).getFullYear();
+			if (selectedYears.has(eventYear))
+				filteredIds.push(event.id);
 		});
 
 		if (filteredIds.length === 0) {
