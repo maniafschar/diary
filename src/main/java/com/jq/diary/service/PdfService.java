@@ -1,26 +1,30 @@
 package com.jq.diary.service;
 
 import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
 
+import org.apache.commons.io.IOUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import com.itextpdf.io.image.ImageDataFactory;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfWriter;
 import com.itextpdf.layout.Document;
 import com.itextpdf.layout.borders.Border;
 import com.itextpdf.layout.element.Cell;
+import com.itextpdf.layout.element.Image;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.jq.diary.entity.Event;
 import com.jq.diary.entity.EventImage;
 import com.jq.diary.entity.Location;
+import com.jq.diary.repository.Repository.Attachment;
 
 @Component
 public class PdfService {
@@ -37,15 +41,15 @@ public class PdfService {
 	private AdminService adminService;
 
 	private static final float PAGE_WIDTH = 595; // A4 Portrait
-	private static final float PAGE_HEIGHT = 842;
 	private static final float MARGIN = 30;
 	private static final float CONTENT_WIDTH = PAGE_WIDTH - (2 * MARGIN);
 
 	/**
 	 * Generiert ein PDF-Export für eine Liste von Events.
-	 * Die Events werden chronologisch sortiert und mit verschiedenen Layouts präsentiert.
+	 * Die Events werden chronologisch sortiert und mit verschiedenen Layouts
+	 * präsentiert.
 	 */
-	public ByteArrayOutputStream createPdfExport(List<Event> events) throws IOException {
+	public ByteArrayOutputStream createPdfExport(final List<Event> events) throws IOException {
 		if (events == null || events.isEmpty()) {
 			throw new IllegalArgumentException("Events liste ist leer");
 		}
@@ -53,30 +57,30 @@ public class PdfService {
 		// Sortiere Events chronologisch (neueste zuerst)
 		Collections.sort(events, (a, b) -> b.getDate().compareTo(a.getDate()));
 
-		ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-		PdfWriter writer = new PdfWriter(outputStream);
-		PdfDocument pdfDoc = new PdfDocument(writer);
-		Document document = new Document(pdfDoc);
+		final ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+		final PdfWriter writer = new PdfWriter(outputStream);
+		final PdfDocument pdfDoc = new PdfDocument(writer);
+		final Document document = new Document(pdfDoc);
 		document.setMargins(MARGIN, MARGIN, MARGIN, MARGIN);
 
-		SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
+		final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
 
 		int templateIndex = 0;
-		for (Event event : events) {
+		for (final Event event : events) {
 			// Verschiedene Templates pro Event
 			switch (templateIndex % 4) {
-			case 0:
-				addEventLayoutImageLeft(document, event, dateFormat);
-				break;
-			case 1:
-				addEventLayoutImageRight(document, event, dateFormat);
-				break;
-			case 2:
-				addEventLayoutImageTop(document, event, dateFormat);
-				break;
-			case 3:
-				addEventLayoutImageIntegrated(document, event, dateFormat);
-				break;
+				case 0:
+					this.addEventLayoutImageLeft(document, event, dateFormat);
+					break;
+				case 1:
+					this.addEventLayoutImageRight(document, event, dateFormat);
+					break;
+				case 2:
+					this.addEventLayoutImageTop(document, event, dateFormat);
+					break;
+				case 3:
+					this.addEventLayoutImageIntegrated(document, event, dateFormat);
+					break;
 			}
 
 			templateIndex++;
@@ -89,28 +93,28 @@ public class PdfService {
 	/**
 	 * Layout 1: Bilder links, Text rechts
 	 */
-	private void addEventLayoutImageLeft(Document document, Event event, SimpleDateFormat dateFormat)
+	private void addEventLayoutImageLeft(final Document document, final Event event, final SimpleDateFormat dateFormat)
 			throws IOException {
-		addHeader(document, event, dateFormat);
+		this.addHeader(document, event, dateFormat);
 
 		// 2-spaltige Tabelle: Links Bilder, Rechts Text
-		Table table = new Table(new float[] { 150, 350 });
+		final Table table = new Table(new float[] { 150, 350 });
 		table.setWidth(CONTENT_WIDTH);
 
 		// Linke Spalte: Bilder
-		Cell leftCell = new Cell();
+		final Cell leftCell = new Cell();
 		leftCell.setBorder(Border.NO_BORDER);
-		addImagesToCell(leftCell, event, 140);
+		this.addImagesToCell(leftCell, event, 140);
 		table.addCell(leftCell);
 
 		// Rechte Spalte: Text und Details
-		Cell rightCell = new Cell();
+		final Cell rightCell = new Cell();
 		rightCell.setBorder(Border.NO_BORDER);
 		rightCell.setPadding(10);
 		if (event.getNote() != null && !event.getNote().isEmpty()) {
 			rightCell.add(new Paragraph(event.getNote()).setFontSize(10).setMarginBottom(10));
 		}
-		addEventDetails(rightCell, event);
+		this.addEventDetails(rightCell, event);
 		table.addCell(rightCell);
 
 		document.add(table);
@@ -120,27 +124,27 @@ public class PdfService {
 	/**
 	 * Layout 2: Bilder rechts, Text links
 	 */
-	private void addEventLayoutImageRight(Document document, Event event, SimpleDateFormat dateFormat)
+	private void addEventLayoutImageRight(final Document document, final Event event, final SimpleDateFormat dateFormat)
 			throws IOException {
-		addHeader(document, event, dateFormat);
+		this.addHeader(document, event, dateFormat);
 
-		Table table = new Table(new float[] { 350, 150 });
+		final Table table = new Table(new float[] { 350, 150 });
 		table.setWidth(CONTENT_WIDTH);
 
 		// Linke Spalte: Text und Details
-		Cell leftCell = new Cell();
+		final Cell leftCell = new Cell();
 		leftCell.setBorder(Border.NO_BORDER);
 		leftCell.setPadding(10);
 		if (event.getNote() != null && !event.getNote().isEmpty()) {
 			leftCell.add(new Paragraph(event.getNote()).setFontSize(10).setMarginBottom(10));
 		}
-		addEventDetails(leftCell, event);
+		this.addEventDetails(leftCell, event);
 		table.addCell(leftCell);
 
 		// Rechte Spalte: Bilder
-		Cell rightCell = new Cell();
+		final Cell rightCell = new Cell();
 		rightCell.setBorder(Border.NO_BORDER);
-		addImagesToCell(rightCell, event, 140);
+		this.addImagesToCell(rightCell, event, 140);
 		table.addCell(rightCell);
 
 		document.add(table);
@@ -150,22 +154,22 @@ public class PdfService {
 	/**
 	 * Layout 3: Bilder oben, Text unten
 	 */
-	private void addEventLayoutImageTop(Document document, Event event, SimpleDateFormat dateFormat)
+	private void addEventLayoutImageTop(final Document document, final Event event, final SimpleDateFormat dateFormat)
 			throws IOException {
-		addHeader(document, event, dateFormat);
+		this.addHeader(document, event, dateFormat);
 
 		// Bilder nebeneinander oben
 		if (!event.getEventImages().isEmpty()) {
-			Table imageTable = new Table(new float[] { CONTENT_WIDTH / 2, CONTENT_WIDTH / 2 });
+			final Table imageTable = new Table(new float[] { CONTENT_WIDTH / 2, CONTENT_WIDTH / 2 });
 			imageTable.setWidth(CONTENT_WIDTH);
 			int imageCount = 0;
-			for (EventImage img : event.getEventImages()) {
+			for (final EventImage img : event.getEventImages()) {
 				if (imageCount >= 2)
 					break;
-				Cell imgCell = new Cell();
+				final Cell imgCell = new Cell();
 				imgCell.setBorder(Border.NO_BORDER);
 				imgCell.setPadding(5);
-				addPlaceholderImage(imgCell, 180);
+				this.addPlaceholderImage(imgCell, 180);
 				imageTable.addCell(imgCell);
 				imageCount++;
 			}
@@ -176,16 +180,17 @@ public class PdfService {
 		if (event.getNote() != null && !event.getNote().isEmpty()) {
 			document.add(new Paragraph(event.getNote()).setFontSize(10).setMarginTop(10).setMarginBottom(10));
 		}
-		addEventDetails(document, event);
+		this.addEventDetails(document, event);
 		document.add(new Paragraph("\n"));
 	}
 
 	/**
 	 * Layout 4: Text und Platzhalter gemischt
 	 */
-	private void addEventLayoutImageIntegrated(Document document, Event event, SimpleDateFormat dateFormat)
+	private void addEventLayoutImageIntegrated(final Document document, final Event event,
+			final SimpleDateFormat dateFormat)
 			throws IOException {
-		addHeader(document, event, dateFormat);
+		this.addHeader(document, event, dateFormat);
 
 		// Text
 		if (event.getNote() != null && !event.getNote().isEmpty()) {
@@ -194,42 +199,46 @@ public class PdfService {
 
 		// Platzhalter für Bilder
 		if (!event.getEventImages().isEmpty()) {
-			Table imgTable = new Table(1);
+			final Table imgTable = new Table(1);
 			imgTable.setWidth(CONTENT_WIDTH);
-			Cell imgCell = new Cell();
+			final Cell imgCell = new Cell();
 			imgCell.setBorder(Border.NO_BORDER);
-			addPlaceholderImage(imgCell, 300);
+			this.addPlaceholderImage(imgCell, 300);
 			imgTable.addCell(imgCell);
 			document.add(imgTable);
 		}
 
-		addEventDetails(document, event);
+		this.addEventDetails(document, event);
 		document.add(new Paragraph("\n"));
 	}
 
 	/**
 	 * Fügt die Kopfzeile mit Datum und Ort hinzu
 	 */
-	private void addHeader(Document document, Event event, SimpleDateFormat dateFormat) throws IOException {
+	private void addHeader(final Document document, final Event event, final SimpleDateFormat dateFormat)
+			throws IOException {
 		// Datum
-		String dateStr = dateFormat.format(event.getDate());
-		Paragraph datePara = new Paragraph(dateStr).setFontSize(16).setMarginBottom(5);
+		final String dateStr = dateFormat.format(event.getDate());
+		final Paragraph datePara = new Paragraph(dateStr).setFontSize(16).setMarginBottom(5);
 		document.add(datePara);
 
 		// Ort
-		Location location = event.getLocation();
+		final Location location = event.getLocation();
 		if (location != null) {
-			Paragraph locationPara = new Paragraph(location.getName() != null ? location.getName() : "Unbekannter Ort")
+			final Paragraph locationPara = new Paragraph(
+					location.getName() != null ? location.getName() : "Unbekannter Ort")
 					.setFontSize(12).setMarginBottom(5);
 			document.add(locationPara);
 
 			// Mini-Karte des Ortes (als Platzhalter)
 			if (location.getLatitude() != null && location.getLongitude() != null) {
-				Table mapTable = new Table(1);
+				final Table mapTable = new Table(1);
 				mapTable.setWidth(CONTENT_WIDTH);
-				Cell mapCell = new Cell();
+				final Cell mapCell = new Cell();
 				mapCell.setBorder(Border.NO_BORDER);
-				mapCell.add(new Paragraph("📍 " + String.format("%.4f, %.4f", location.getLatitude(), location.getLongitude())).setFontSize(9));
+				mapCell.add(new Paragraph(
+						"📍 " + String.format("%.4f, %.4f", location.getLatitude(), location.getLongitude()))
+						.setFontSize(9));
 				mapTable.addCell(mapCell);
 				document.add(mapTable);
 			}
@@ -240,13 +249,21 @@ public class PdfService {
 
 	/**
 	 * Fügt Platzhalter für Bilder hinzu
+	 * 
+	 * @throws IOException
 	 */
-	private void addPlaceholderImage(Cell cell, float maxWidth) {
-		Table placeholderTable = new Table(1);
-		Cell placeholderCell = new Cell();
+	private void addPlaceholderImage(final Cell cell, final String path, final float maxWidth)
+			throws IOException {
+		final Table placeholderTable = new Table(1);
+		final Cell placeholderCell = new Cell();
 		placeholderCell.setBorder(Border.NO_BORDER);
 		placeholderCell.setHeight(150);
 		placeholderCell.setTextAlignment(TextAlignment.CENTER);
+
+		final Image image = new Image(
+				ImageDataFactory.create(IOUtils.toByteArray(new FileInputStream(Attachment.fullPath(path)))));
+		cell.add(image);
+
 		placeholderCell.add(new Paragraph("[Bild]").setFontSize(10));
 		placeholderTable.addCell(placeholderCell);
 		cell.add(placeholderTable);
@@ -255,10 +272,10 @@ public class PdfService {
 	/**
 	 * Fügt Platzhalter für Bilder zu Document hinzu
 	 */
-	private void addImagesToCell(Cell cell, Event event, float maxWidth) throws IOException {
+	private void addImagesToCell(final Cell cell, final Event event, final float maxWidth) throws IOException {
 		if (event.getEventImages() != null && !event.getEventImages().isEmpty()) {
 			for (int i = 0; i < Math.min(3, event.getEventImages().size()); i++) {
-				addPlaceholderImage(cell, maxWidth);
+				this.addPlaceholderImage(cell, event.getEventImages().get(i).getImage(), maxWidth);
 			}
 		}
 	}
@@ -266,10 +283,10 @@ public class PdfService {
 	/**
 	 * Fügt Event-Details hinzu (Bewertung, Hashtags, Teilnehmer)
 	 */
-	private void addEventDetails(Document document, Event event) {
-		Paragraph details = new Paragraph();
+	private void addEventDetails(final Document document, final Event event) {
+		final Paragraph details = new Paragraph();
 		if (event.getRating() != null && event.getRatingCount() != null && event.getRatingCount() > 0) {
-			double avgRating = event.getRating() / event.getRatingCount();
+			final double avgRating = event.getRating() / event.getRatingCount();
 			details.add("⭐ Bewertung: " + String.format("%.1f", avgRating) + "/5\n");
 		}
 		if (event.getHashtags() != null && !event.getHashtags().isEmpty()) {
@@ -287,10 +304,10 @@ public class PdfService {
 	/**
 	 * Hilfsmethode für addEventDetails mit Cell
 	 */
-	private void addEventDetails(Cell cell, Event event) {
-		Paragraph details = new Paragraph();
+	private void addEventDetails(final Cell cell, final Event event) {
+		final Paragraph details = new Paragraph();
 		if (event.getRating() != null && event.getRatingCount() != null && event.getRatingCount() > 0) {
-			double avgRating = event.getRating() / event.getRatingCount();
+			final double avgRating = event.getRating() / event.getRatingCount();
 			details.add("⭐ Bewertung: " + String.format("%.1f", avgRating) + "/5\n");
 		}
 		if (event.getHashtags() != null && !event.getHashtags().isEmpty()) {
