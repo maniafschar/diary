@@ -169,7 +169,7 @@ public class PdfService {
 				final Cell imgCell = new Cell();
 				imgCell.setBorder(Border.NO_BORDER);
 				imgCell.setPadding(5);
-				this.addPlaceholderImage(imgCell, 180);
+				this.addPlaceholderImage(imgCell, img.getImage(), 180);
 				imageTable.addCell(imgCell);
 				imageCount++;
 			}
@@ -203,7 +203,7 @@ public class PdfService {
 			imgTable.setWidth(CONTENT_WIDTH);
 			final Cell imgCell = new Cell();
 			imgCell.setBorder(Border.NO_BORDER);
-			this.addPlaceholderImage(imgCell, 300);
+			this.addPlaceholderImage(imgCell, event.getEventImages().get(0).getImage(), 300);
 			imgTable.addCell(imgCell);
 			document.add(imgTable);
 		}
