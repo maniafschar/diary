@@ -1,8 +1,8 @@
 import { api } from "./api";
 import { InputDate } from "./element/InputDate";
-import { ui } from "./ui";
+import { hashtagsMarkup, hashtagStyle, renderHashtags, splitHashtags } from "./hashtags";
 import { listener } from "./listener";
-import { splitHashtags, renderHashtags, hashtagsMarkup, hashtagStyle } from "./hashtags";
+import { ui } from "./ui";
 
 export { dialog };
 
@@ -430,15 +430,11 @@ element {
 	}
 
 	static pdf() {
-		dialog.export('action.export("pdf")', 'PDF erzeugen', () => { });
-	}
-
-	static pdfExport() {
 		// Bestimme die Jahres-Grenzen basierend auf verfügbaren Events
 		const currentYear = new Date().getFullYear();
 		const events = document.querySelector('view-table')?.table()?.querySelectorAll('tr[data-id]') || [];
 		const years = new Set();
-		
+
 		events.forEach(row => {
 			const dateStr = row.querySelector('td:nth-child(2)')?.innerText; // Annahme: 2. Spalte ist das Datum
 			if (dateStr) {
@@ -446,46 +442,73 @@ element {
 				if (year) years.add(parseInt(year));
 			}
 		});
-		
+
 		if (years.size === 0) {
 			// Fallback: Wenn keine Jahrsangaben gefunden, aktuelle Jahr
 			years.add(currentYear);
 		}
-		
+
 		const sortedYears = Array.from(years).sort((a, b) => b - a); // Neueste zuerst
-		
-		dialog.export('action.pdfExportDownload()', 'PDF Export', (popup) => {
-			const element = popup.appendChild(document.createElement('element'));
-			element.appendChild(document.createElement('label')).innerText = 'Jahre filtern';
-			const value = element.appendChild(document.createElement('value'));
-			
-			// Erstelle Checkboxen für jedes Jahr
-			sortedYears.forEach(year => {
-				const isCurrentOrPrevious = year === currentYear || year === currentYear - 1;
-				const checkbox = value.appendChild(document.createElement('input-checkbox'));
-				checkbox.setAttribute('label', year === currentYear ? `Dieses Jahr (${year})` : `${year}`);
-				checkbox.setAttribute('name', `year-${year}`);
-				if (isCurrentOrPrevious) {
-					checkbox.click(); // Standardmäßig aktuelles und vorheriges Jahr aktivieren
-				}
-			});
-			
-			// Info-Text
-			const info = element.appendChild(document.createElement('label'));
-			info.innerText = `Verfügbar: ${Math.min(sortedYears.length, sortedYears[0] - sortedYears[sortedYears.length - 1] + 1)} Jahre`;
-			info.style.fontSize = '0.9em';
-			info.style.color = '#666';
-		});
+
+		var popup = document.createElement('div');
+		popup.style.overflowX = 'hidden';
+		var id = new Date().getTime() + Math.random;
+		popup.setAttribute('i', id);
+		popup.appendChild(document.createElement('error'));
+		var buttonDiv = dialog.createButton(popup, 'action.pdfDownload()');
+		buttonDiv.querySelector('button').innerText = 'PDF Export';
+		document.dispatchEvent(new CustomEvent('popup', { detail: { body: popup } }));
+		document.addEventListener('popup', () => {
+			document.querySelector('event view-table').removeAttribute('mode');
+			table.removeEventListener('select', dialog.countListener);
+		}, { once: true });
 	}
 
 	static email() {
-		dialog.export('action.export("email")', 'Email senden', popup => {
-			dialog.createField(popup.appendChild(document.createElement('element')), 'Email', 'emails').parentElement.appendChild(document.createElement('input-selection')).addEventListener('changed', event => {
-				var e = document.querySelector('dialog-popup').content().querySelector('input[name="emails"]');
-				if (e.value.indexOf(event.detail.label) < 0)
-					e.value = (e.value + ' ' + event.detail.label).trim();
-			});
+		ui.navigate();
+		var table = document.querySelector('event view-table');
+		table.setAttribute('mode', 'selection');
+		var popup = document.createElement('div');
+		popup.style.overflowX = 'hidden';
+		var id = new Date().getTime() + Math.random;
+		popup.setAttribute('i', id);
+		var element = popup.appendChild(document.createElement('element'));
+		var inputDate = dialog.createField(element, 'Ab', 'date', 'input-date');
+		inputDate.addEventListener('changed', e => {
+			table.deselectAll();
+			var date = inputDate.getAttribute('value');
+			for (var i = 0; i < table.list.length; i++) {
+				if (table.list[i].date > date)
+					table.select(i);
+				else
+					break;
+			}
 		});
+		table.list.forEach(e => inputDate.addOccupied(new Date(e.date)));
+		inputDate.setAttribute('type', 'date');
+		inputDate.setAttribute('min', table.list[table.list.length - 1].date);
+		inputDate.setAttribute('max', table.list[0].date);
+		dialog.createField(popup.appendChild(document.createElement('element')), 'Email', 'emails').parentElement.appendChild(document.createElement('input-selection')).addEventListener('changed', event => {
+			var e = document.querySelector('dialog-popup').content().querySelector('input[name="emails"]');
+			if (e.value.indexOf(event.detail.label) < 0)
+				e.value = (e.value + ' ' + event.detail.label).trim();
+		});
+		var count = popup.appendChild(document.createElement('count'));
+		count.style.position = 'relative';
+		count.style.display = 'block';
+		count.style.textAlign = 'center';
+		count.style.opacity = 0.4;
+		count.style.fontSize = '0.8em';
+		table.addEventListener('select', dialog.countListener);
+
+		popup.appendChild(document.createElement('error'));
+		var buttonDiv = dialog.createButton(popup, 'action.export("email")');
+		buttonDiv.querySelector('button').innerText = 'Email senden';
+		document.dispatchEvent(new CustomEvent('popup', { detail: { body: popup } }));
+		document.addEventListener('popup', () => {
+			document.querySelector('event view-table').removeAttribute('mode');
+			table.removeEventListener('select', dialog.countListener);
+		}, { once: true });
 		var popup = document.querySelector('dialog-popup').content().querySelector('div');
 		api.event.getEmailList(list => {
 			var s = popup.querySelector('input-selection');
@@ -543,49 +566,6 @@ div.toggle>div {
 		var popup = document.querySelector('dialog-popup').content();
 		popup.querySelector('count').innerText = x == 0 ? '' : (x + (x == 1 ? ' Eintrag' : ' Einträge'));
 		popup.querySelector('error').innerText = '';
-	}
-
-	static export(action, label, fields) {
-		ui.navigate();
-		var table = document.querySelector('event view-table');
-		table.setAttribute('mode', 'selection');
-		var popup = document.createElement('div');
-		popup.style.overflowX = 'hidden';
-		var id = new Date().getTime() + Math.random;
-		popup.setAttribute('i', id);
-		var element = popup.appendChild(document.createElement('element'));
-		var inputDate = dialog.createField(element, 'Ab', 'date', 'input-date');
-		inputDate.addEventListener('changed', e => {
-			table.deselectAll();
-			var date = inputDate.getAttribute('value');
-			for (var i = 0; i < table.list.length; i++) {
-				if (table.list[i].date > date)
-					table.select(i);
-				else
-					break;
-			}
-		});
-		table.list.forEach(e => inputDate.addOccupied(new Date(e.date)));
-		inputDate.setAttribute('type', 'date');
-		inputDate.setAttribute('min', table.list[table.list.length - 1].date);
-		inputDate.setAttribute('max', table.list[0].date);
-		fields(popup);
-		var count = popup.appendChild(document.createElement('count'));
-		count.style.position = 'relative';
-		count.style.display = 'block';
-		count.style.textAlign = 'center';
-		count.style.opacity = 0.4;
-		count.style.fontSize = '0.8em';
-		table.addEventListener('select', dialog.countListener);
-
-		popup.appendChild(document.createElement('error'));
-		var buttonDiv = dialog.createButton(popup, action);
-		buttonDiv.querySelector('button').innerText = label;
-		document.dispatchEvent(new CustomEvent('popup', { detail: { body: popup } }));
-		document.addEventListener('popup', () => {
-			document.querySelector('event view-table').removeAttribute('mode');
-			table.removeEventListener('select', dialog.countListener);
-		}, { once: true });
 	}
 
 	static eventList(event) {

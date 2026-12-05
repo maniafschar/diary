@@ -12,9 +12,9 @@ import { InputTextarea } from './element/InputTextarea';
 import { ProgressBar } from './element/ProgressBar';
 import { ViewCalendar } from './element/ViewCalendar';
 import { ViewChat } from './element/ViewChat';
-import { ViewSearch } from './element/ViewSearch';
 import { ViewImage } from './element/ViewImage';
 import { ViewMap } from './element/ViewMap';
+import { ViewSearch } from './element/ViewSearch';
 import { ViewStatistics } from './element/ViewStatistics';
 import { ViewTable } from './element/ViewTable';
 import { listener } from './listener';
@@ -541,7 +541,7 @@ class action {
 			api.event.postPdf(ids, () => document.dispatchEvent(new CustomEvent('popup')));
 	}
 
-	static pdfExportDownload() {
+	static pdfDownload() {
 		const content = document.querySelector('dialog-popup').content();
 		const error = content.querySelector('error');
 		error.innerText = '';
