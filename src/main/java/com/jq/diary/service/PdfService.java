@@ -11,7 +11,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.checkerframework.checker.units.qual.h;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -28,8 +27,10 @@ import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.VerticalAlignment;
-import com.jq.diary.entity.EventImage;
+import com.jq.diary.entity.ContactEvent;
 import com.jq.diary.entity.Event;
+import com.jq.diary.entity.EventImage;
+import com.jq.diary.entity.Location;
 import com.jq.diary.repository.Repository.Attachment;
 
 @Component
@@ -60,20 +61,16 @@ public class PdfService {
 			throw new IllegalArgumentException("Events liste ist leer");
 		}
 
-		// Sortiere Events chronologisch (älteste zuerst für Statistiken)
-		Collections.sort(events, (a, b) -> a.getDate().compareTo(b.getDate()));
-
 		final ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
 		final PdfWriter writer = new PdfWriter(outputStream);
 		final PdfDocument pdfDoc = new PdfDocument(writer);
 		final Document document = new Document(pdfDoc);
-		document.setMargins(30, 30, 30, 30);
+		document.setMargins(MARGIN, MARGIN, MARGIN, MARGIN);
 
-		// Willkommensseite
+		// Willkommensseite vor den Events
 		this.addWelcomePage(document, events);
-		document.add(new Paragraph("\n").setFontSize(12));
 
-		// Sortiere Events neu: neueste zuerst
+		// Sortiere Events chronologisch (neueste zuerst)
 		Collections.sort(events, (a, b) -> b.getDate().compareTo(a.getDate()));
 
 		final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
@@ -107,115 +104,6 @@ public class PdfService {
 
 		document.close();
 		return outputStream;
-	}
-
-	/**
-	 * Erstellt eine Willkommensseite mit Statistiken
-	 */
-	private void addWelcomePage(final Document document, final List<Event> events) {
-		final Calendar cal = new GregorianCalendar();
-		final int currentYear = cal.get(Calendar.YEAR);
-
-		// Statistiken berechnen
-		final int totalEvents = events.size();
-		int thisYearCount = 0;
-		double totalRating = 0;
-		int ratedCount = 0;
-		final Set<String> uniqueLocations = new HashSet<>();
-		final Set<String> uniqueHashtags = new HashSet<>();
-		final Set<String> uniqueContacts = new HashSet<>();
-		Date earliestDate = null;
-		Date latestDate = null;
-
-		for (final Event event : events) {
-			if (event.getDate() != null) {
-				final Calendar eventCal = new GregorianCalendar();
-				eventCal.setTime(event.getDate());
-				if (eventCal.get(Calendar.YEAR) == currentYear) {
-					thisYearCount++;
-				}
-
-				if (earliestDate == null || event.getDate().before(earliestDate)) {
-					earliestDate = event.getDate();
-				}
-				if (latestDate == null || event.getDate().after(latestDate)) {
-					latestDate = event.getDate();
-				}
-			}
-
-			if (event.getLocation() != null && event.getLocation().getName() != null) {
-				uniqueLocations.add(event.getLocation().getName());
-			}
-
-			if (event.getHashtags() != null && !event.getHashtags().isEmpty()) {
-				final String[] tags = event.getHashtags().split("\\s+");
-				for (final String tag : tags) {
-					uniqueHashtags.add(tag);
-				}
-			}
-
-			if (event.getContactEvents() != null) {
-				for (final com.jq.diary.entity.ContactEvent ce : event.getContactEvents()) {
-					if (ce.getContact() != null) {
-						uniqueContacts.add(ce.getContact().getName());
-					}
-				}
-			}
-
-			if (event.getRating() != null && event.getRatingCount() != null && event.getRatingCount() > 0) {
-				totalRating += event.getRating();
-				ratedCount += event.getRatingCount();
-			}
-		}
-
-		// Willkommenstext
-		document.add(new Paragraph("Reisetagebuch").setFontSize(28).setMarginBottom(5));
-		document.add(new Paragraph(String.valueOf(currentYear))
-				.setFontSize(16).setMarginBottom(20).setFontColor(ColorConstants.DARK_GRAY));
-
-		// Statistiken
-		document.add(new Paragraph("Statistiken").setFontSize(14).setMarginBottom(10));
-
-		final Table statsTable = new Table(2);
-		statsTable.setWidth(400);
-		statsTable.setMarginBottom(20);
-
-		this.addStatRow(statsTable, "Gesamtzahl Einträge", String.valueOf(totalEvents));
-		this.addStatRow(statsTable, "Einträge dieses Jahr", String.valueOf(thisYearCount));
-		this.addStatRow(statsTable, "Besuchte Orte", String.valueOf(uniqueLocations.size()));
-		this.addStatRow(statsTable, "Eindeutige Hashtags", String.valueOf(uniqueHashtags.size()));
-		this.addStatRow(statsTable, "Verschiedene Personen", String.valueOf(uniqueContacts.size()));
-
-		if (ratedCount > 0) {
-			final double avgRating = totalRating / ratedCount;
-			this.addStatRow(statsTable, "Durchschnittliche Bewertung", String.format("%.1f / 5.0", avgRating));
-		}
-
-		if (earliestDate != null) {
-			final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
-			final String dateRange = dateFormat.format(earliestDate);
-			if (latestDate != null) {
-				this.addStatRow(statsTable, "Zeitraum", dateRange + " bis " + dateFormat.format(latestDate));
-			}
-		}
-
-		document.add(statsTable);
-
-		// Seitenumbruch
-		document.add(new Paragraph("\n\n\n\n\n\n\n\n\n\n"));
-	}
-
-	private void addStatRow(final Table table, final String label, final String value) {
-		final Cell labelCell = new Cell();
-		labelCell.setBorder(Border.NO_BORDER);
-		labelCell.add(new Paragraph(label).setFontSize(10).setMarginBottom(5));
-		table.addCell(labelCell);
-
-		final Cell valueCell = new Cell();
-		valueCell.setBorder(Border.NO_BORDER);
-		valueCell.setTextAlignment(TextAlignment.RIGHT);
-		valueCell.add(new Paragraph(value).setFontSize(10).setMarginBottom(5));
-		table.addCell(valueCell);
 	}
 
 	/**
@@ -336,14 +224,13 @@ public class PdfService {
 	/**
 	 * Fügt die Kopfzeile mit Datum, Uhrzeit und Ort hinzu
 	 * Format: Datum Uhrzeit (nebeneinander, kleinere Schriftgröße, nicht fett)
-	 *         Adresse (direkt darunter)
+	 *         Ortsname + Adresse (direkt darunter)
 	 */
-	private void addHeader(final Document document, fi
-
-		final SimpleDateFormat timeFormat) throws IOException {
+	private void addHeader(final Document document, final Event event, final SimpleDateFormat dateFormat,
+			final SimpleDateFormat timeFormat) throws IOException {
 		// Datum und Uhrzeit nebeneinander mit Leerzeichen
 		final StringBuilder header = new StringBuilder();
-		h end(dateFormat.format(event.getDate()));
+		header.append(dateFormat.format(event.getDate()));
 
 		if (event.getDate() != null) {
 			header.append(" ").append(timeFormat.format(event.getDate()));
@@ -388,7 +275,6 @@ public class PdfService {
 			final String lon = String.format("%.4f", location.getLongitude());
 			final int zoom = 15;
 
-			// OpenStreetMap Static Map API URL
 			final String mapUrl = String.format(
 					"https://staticmap.openstreetmap.de/staticmap.php?center=%s,%s&zoom=%d&size=400x200&maptype=mapnik&markers=%s,%s,red",
 					lat, lon, zoom, lat, lon);
@@ -506,7 +392,7 @@ public class PdfService {
 			}
 			cell.add(twoImageTable);
 		} else {
-			// Drei oder mehr Bilder: 2 pro Reihe
+			// Drei oder mehr Bilder: 2 pro Reihe, alle Bilder anzeigen
 			int processedImages = 0;
 			while (processedImages < imageCount) {
 				final Table rowTable = new Table(new float[] { imageWidth, imageWidth });
@@ -521,7 +407,7 @@ public class PdfService {
 					rowTable.addCell(imgCell);
 				}
 
-				// Fülle letzte Zelle wenn ungerade Anzahl
+				// Fülle letzte Zelle wenn ungerade Anzahl in dieser Reihe
 				if (processedImages % 2 == 1) {
 					final Cell emptyCell = new Cell();
 					emptyCell.setBorder(Border.NO_BORDER);
@@ -560,11 +446,9 @@ public class PdfService {
 			for (int i = 0; i < tags.length; i++) {
 				if (i > 0)
 					tagsPara.add(" ");
-				tagsPara.add(new Paragraph(tags[i])
-						.setFontSize(9)
-						.setFontColor(ColorConstants.BLUE));
+				tagsPara.add(tags[i]);
 			}
-			tagsPara.setMarginBottom(8);
+			tagsPara.setFontSize(9).setFontColor(ColorConstants.BLUE).setMarginBottom(8);
 			document.add(tagsPara);
 		}
 
@@ -608,11 +492,9 @@ public class PdfService {
 			for (int i = 0; i < tags.length; i++) {
 				if (i > 0)
 					tagsPara.add(" ");
-				tagsPara.add(new Paragraph(tags[i])
-						.setFontSize(9)
-						.setFontColor(ColorConstants.BLUE));
+				tagsPara.add(tags[i]);
 			}
-			tagsPara.setMarginBottom(8);
+			tagsPara.setFontSize(9).setFontColor(ColorConstants.BLUE).setMarginBottom(8);
 			cell.add(tagsPara);
 		}
 
@@ -626,5 +508,117 @@ public class PdfService {
 			}
 			cell.add(new Paragraph(participants.toString()).setFontSize(9).setMarginTop(5));
 		}
+	}
+
+	/**
+	 * Erstellt eine Willkommensseite mit Statistiken
+	 */
+	private void addWelcomePage(final Document document, final List<Event> events) {
+		final Calendar cal = new GregorianCalendar();
+		final int currentYear = cal.get(Calendar.YEAR);
+
+		// Statistiken berechnen
+		int totalEvents = events.size();
+		int thisYearCount = 0;
+		double totalRating = 0;
+		int ratedCount = 0;
+		final Set<String> uniqueLocations = new HashSet<>();
+		final Set<String> uniqueHashtags = new HashSet<>();
+		final Set<String> uniqueContacts = new HashSet<>();
+		Date earliestDate = null;
+		Date latestDate = null;
+
+		for (final Event event : events) {
+			if (event.getDate() != null) {
+				final Calendar eventCal = new GregorianCalendar();
+				eventCal.setTime(event.getDate());
+				if (eventCal.get(Calendar.YEAR) == currentYear) {
+					thisYearCount++;
+				}
+
+				if (earliestDate == null || event.getDate().before(earliestDate)) {
+					earliestDate = event.getDate();
+				}
+				if (latestDate == null || event.getDate().after(latestDate)) {
+					latestDate = event.getDate();
+				}
+			}
+
+			if (event.getLocation() != null && event.getLocation().getName() != null) {
+				uniqueLocations.add(event.getLocation().getName());
+			}
+
+			if (event.getHashtags() != null && !event.getHashtags().isEmpty()) {
+				final String[] tags = event.getHashtags().split("\\s+");
+				for (final String tag : tags) {
+					uniqueHashtags.add(tag);
+				}
+			}
+
+			if (event.getContactEvents() != null) {
+				for (final ContactEvent ce : event.getContactEvents()) {
+					if (ce.getContact() != null) {
+						uniqueContacts.add(ce.getContact().getName());
+					}
+				}
+			}
+
+			if (event.getRating() != null && event.getRatingCount() != null && event.getRatingCount() > 0) {
+				totalRating += event.getRating();
+				ratedCount += event.getRatingCount();
+			}
+		}
+
+		// Willkommenstext
+		document.add(new Paragraph("Reisetagebuch").setFontSize(28).setMarginBottom(5));
+		document.add(new Paragraph(String.valueOf(currentYear))
+				.setFontSize(16).setMarginBottom(20).setFontColor(ColorConstants.DARK_GRAY));
+
+		// Statistiken
+		document.add(new Paragraph("Statistiken").setFontSize(14).setMarginBottom(10));
+
+		final Table statsTable = new Table(2);
+		statsTable.setWidth(400);
+		statsTable.setMarginBottom(20);
+
+		this.addStatRow(statsTable, "Gesamtzahl Einträge", String.valueOf(totalEvents));
+		this.addStatRow(statsTable, "Einträge dieses Jahr", String.valueOf(thisYearCount));
+		this.addStatRow(statsTable, "Besuchte Orte", String.valueOf(uniqueLocations.size()));
+		this.addStatRow(statsTable, "Eindeutige Hashtags", String.valueOf(uniqueHashtags.size()));
+		this.addStatRow(statsTable, "Verschiedene Personen", String.valueOf(uniqueContacts.size()));
+
+		if (ratedCount > 0) {
+			final double avgRating = totalRating / ratedCount;
+			this.addStatRow(statsTable, "Durchschnittliche Bewertung", String.format("%.1f / 5.0", avgRating));
+		}
+
+		if (earliestDate != null) {
+			final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
+			final String dateRange = dateFormat.format(earliestDate);
+			if (latestDate != null) {
+				this.addStatRow(statsTable, "Zeitraum", dateRange + " bis " + dateFormat.format(latestDate));
+			}
+		}
+
+		document.add(statsTable);
+
+		// Seitenumbruch
+		document.add(new Paragraph("\n\n\n\n\n\n\n\n\n\n"));
+	}
+
+	/**
+	 * Hilfsmethode zum Hinzufügen einer Statistik-Reihe
+	 */
+	private void addStatRow(final Table table, final String label, final String value) {
+		final Cell labelCell = new Cell();
+		labelCell.setBorder(Border.NO_BORDER);
+		labelCell.add(new Paragraph(label).setFontSize(10).setMarginBottom(5));
+		table.addCell(labelCell);
+
+		final Cell valueCell = new Cell();
+		valueCell.setBorder(Border.NO_BORDER);
+		valueCell.setTextAlignment(TextAlignment.RIGHT);
+		valueCell.add(new Paragraph(value).setFontSize(10).setMarginBottom(5));
+		table.addCell(valueCell);
 	}
 }
