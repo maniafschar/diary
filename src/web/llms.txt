@@ -1,0 +1,277 @@
+# diary.cafe - Secure & Private Digital Journal
+
+**URL:** https://diary.cafe  
+**Repository:** https://github.com/maniafschar/diary  
+**Owner:** Mani Afschar Yazdi  
+**Language:** Java (Backend) + HTML5/JavaScript/CSS (Frontend)  
+
+## 📱 Project Overview
+
+diary.cafe is a **secure, privacy-first digital journaling platform** for personal and shared diary entries, travel logs, event memories, and special occasions. All data is encrypted and stored securely with zero tracking.
+
+**Key Features:**
+- 📔 Personal & shared digital diaries
+- 🎉 Event & memory management
+- ✈️ Travel diaries with location tracking
+- 🎁 Birthday & wedding memory collections
+- 🤖 AI-powered diary summarization (PDF export)
+- 🔐 End-to-end encryption & privacy
+- 📸 Rich media support (images, videos)
+- 📱 Native iOS/Android apps (Cordova WebView)
+- 🎙️ Optional AI voice conversations
+- 🔔 Push notifications (iOS)
+
+## 🏗️ Technology Stack
+
+**Backend:**
+- Java with Spring Framework
+- Maven build system
+- iText for PDF generation
+- Spring AI (Gemini/GPT/HuggingFace)
+- Twilio for voice features
+- Nominatim for location enrichment
+- Database: SQL-based (location, event, contact tables)
+
+**Frontend:**
+- HTML5 + CSS3
+- Vanilla JavaScript (no frameworks)
+- Responsive mobile-first design
+- Webpack for bundling
+
+**DevOps & Distribution:**
+- Cordova for iOS/Android native builds
+- Chrome/WebView support
+- GitHub Actions CI/CD (.github/workflows)
+
+## 📂 Project Structure
+
+```
+diary/
+├── src/
+│   ├── main/java/              # Spring backend (Java)
+│   ├── main/resources/
+│   │   └── db/                 # Database migrations
+│   │       ├── location-address-details.sql
+│   │       ├── event-hashtags.sql
+│   │       ├── push-notifications.sql
+│   │       └── event-image-dimensions.sql
+│   └── web/                    # Frontend (HTML/JS/CSS)
+│       ├── index.html          # Main landing page
+│       ├── admin.html          # Admin panel
+│       ├── css/main.css        # Global styles (3 font sizes: normal, big, small)
+│       ├── js/                 # JavaScript modules
+│       └── sub/                # SEO landing pages (8 sub-pages)
+│           ├── reisetagebuch/
+│           ├── hochzeits-erinnerungen/
+│           ├── event-tagebuch/
+│           ├── tagebuch-teilen/
+│           ├── ki-tagebuch-zusammenfassung/
+│           ├── datenschutz-tagebuch/
+│           ├── warum-diary-cafe/
+│           └── faq/
+├── package.json                # npm dependencies (Cordova, Webpack)
+├── pom.xml                     # Maven configuration
+├── webpack.config.js           # Frontend bundling
+├── sitemap.xml                 # SEO sitemap (all 8 sub-pages included)
+├── build.sh & web.sh           # Build scripts
+└── email-templates/            # Beautiful HTML email templates
+
+```
+
+## 🎯 Core Domains & Use Cases
+
+**Personal Journaling:** Write, organize, and search diary entries with ratings and hashtags.
+
+**Event & Memory Management:** Capture events with photos, location data, notes, and ratings. Perfect for:
+- Travel diaries with location tracking
+- Wedding/birthday memory collections
+- Shared event coordination
+
+**AI Features:**
+- Automatic hashtag assignment (via Gemini/GPT/HuggingFace)
+- PDF summarization of diary entries
+- AI voice conversations (Twilio + Gemini)
+- Image prompts for creative inspiration
+
+**Social & Sharing:**
+- Invite contacts to co-author events
+- Share diary entries privately
+- Push notifications (iOS only currently)
+
+**Mobile Experience:**
+- Native iOS/Android apps via Cordova
+- WebView-based, same codebase as web
+- Offline-first architecture
+
+## 🔐 Security & Privacy
+
+- **Data Encryption:** Location, contact, and event data encrypted at rest
+- **No Tracking:** Zero third-party analytics
+- **No Sharing:** Data never sold or shared with advertisers
+- **APNs Only:** iOS push notifications via Apple's secure channel
+- **Backend Separation:** One app instance per user's data isolation
+
+## 🌍 SEO & Marketing
+
+**8 Dedicated Landing Pages** (in `/src/web/sub/`):
+1. Event-Tagebuch (Events & memories)
+2. Tagebuch-Teilen (Shared diaries)
+3. KI-Tagebuch-Zusammenfassung (AI summarization)
+4. Datenschutz-Tagebuch (Privacy & encryption)
+5. **Reisetagebuch** (Travel diaries) — NEW
+6. **Hochzeits-Erinnerungen** (Wedding/birthday collections) — NEW
+7. Warum diary.cafe (Value proposition)
+8. FAQ (Frequently asked questions)
+
+Each page includes:
+- Structured data (JSON-LD schema)
+- OpenGraph tags for social sharing
+- Canonical URLs
+- SEO-optimized meta descriptions
+- Responsive mobile design
+
+**Sitemap:** `/src/web/sitemap.xml` — includes all 8 sub-pages
+
+## 🛠️ Configuration & Environment
+
+**AI Chat Provider** (backend selection):
+```sh
+APP_AI_CHAT_PROVIDER=Ollama      # Default: Qwen
+APP_AI_CHAT_PROVIDER=NONE        # Disable AI features
+```
+
+**Location Enrichment:**
+```sh
+APP_LOCATION_ADDRESS_ENRICHMENT_ENABLED=true  # Nominatim enrichment
+```
+
+**Image Dimensions Calculation:**
+```sh
+APP_EVENT_IMAGE_DIMENSION_ENRICHMENT_ENABLED=true
+```
+
+**Hashtag Auto-Tagging:**
+```sh
+APP_HASHTAG_AUTO_TAGGING_ENABLED=true  # AI assigns 1-3 tags nightly
+```
+
+**Voice Conversations** (Twilio + Gemini):
+```sh
+TWILIO_ACCOUNT_SID=...
+TWILIO_AUTH_TOKEN=...
+TWILIO_FROM_NUMBER=...
+APP_VOICE_DESTINATION=+49...
+APP_VOICE_PUBLIC_API_URL=https://your-domain/rest/api
+```
+
+**iOS Push Notifications** (APNs):
+```sh
+APNS_AUTH_KEY_PATH=/secure/path/AuthKey_*.p8
+APNS_TEAM_ID=XXXXXXXXXX
+APNS_KEY_ID=XXXXXXXXXX
+APNS_TOPIC=com.jq.diary
+APNS_SANDBOX=true|false
+```
+
+## 🚀 Build & Development
+
+**Prerequisites:**
+- Java 8+
+- Maven 3.6+
+- Node.js + npm (for Cordova)
+- Xcode (iOS builds) + CocoaPods 1.16+
+- Android SDK 36 + Build Tools 36.0.0 (Android builds)
+
+**Build Commands:**
+```bash
+npm install                    # Install npm dependencies
+./build.sh                     # Build backend (Maven)
+./web.sh                       # Build frontend (Webpack)
+npm run cordova:ios            # Build native iOS app
+npm run cordova:android        # Build native Android app
+```
+
+**Development Environment:**
+- Webpack handles frontend bundling & hot reload
+- Maven builds backend JAR
+- Cordova wraps web app for iOS/Android
+- Database migrations in `src/main/resources/db/`
+
+## 📊 Database Schema
+
+Key tables:
+- **Location:** Coordinates, address, city (enriched via Nominatim)
+- **Event:** Date, photos, videos, ratings, hashtags, notes, participants
+- **Contact:** User profiles, invitation status
+- **Attachment:** Images & video metadata with dimensions
+- **Push Device:** iOS APNs device tokens
+
+## 🔗 Important Links
+
+- **Live App:** https://diary.cafe
+- **GitHub:** https://github.com/maniafschar/diary
+- **Privacy Policy:** https://diary.cafe/datenschutz-tagebuch/
+- **FAQ:** https://diary.cafe/faq/
+- **Sitemap:** https://diary.cafe/sitemap.xml
+
+## 🎯 For Marketers & SEOs
+
+**Complete Marketing Strategy:** https://github.com/maniafschar/diary/blob/main/MARKETING.md
+
+The MARKETING.md document includes:
+- **Target Audiences:** 5 detailed personas (travel bloggers, wedding planners, privacy advocates, etc.)
+- **USPs & Competitive Positioning:** vs. Evernote, Notion, Google Keep
+- **Growth Strategy:** 3-phase approach (Awareness → Conversion → Retention)
+- **Content Ideas:** Blog topics with SEO keywords
+- **Social Media Strategy:** Channels, content pillars, hashtags
+- **Landing Page Optimization:** Checklists for conversion
+- **KPIs & Metrics:** Key performance indicators to track
+- **Monetization Model:** Optional freemium strategy
+
+**SEO Focus Areas:**
+- 8 Dedicated landing pages targeting specific keywords:
+  - "Reisetagebuch app" → `/reisetagebuch/`
+  - "Hochzeits-gästebuch online" → `/hochzeits-erinnerungen/`
+  - "Verschlüsselte tagebuch app" → `/datenschutz-tagebuch/`
+  - "Gemeinsames tagebuch" → `/event-tagebuch/`
+  - And 4 more niche pages
+- Structured data (JSON-LD) on all pages
+- OpenGraph tags for social sharing
+- SEO-optimized meta descriptions
+- Complete sitemap: `/sitemap.xml`
+
+**Marketing Assets:**
+- 📱 Native iOS/Android apps for app store optimization
+- 📧 Email templates for marketing campaigns
+- 🔐 Privacy-first messaging (zero tracking, zero ads)
+- 🎁 Freemium revenue model (ready for implementation)
+
+**Key Messaging:**
+- **Tagline:** "Dein privates Tagebuch. Sicher. Verschlüsselt. Für dich allein."
+- **Core Value:** Kostenlos + Verschlüsselt + AI + Sharing = Unique offering
+- **Target Keywords:** Journaling, diary apps, travel journals, privacy apps, encryption
+
+---
+
+## 👥 Development Notes
+
+- **Single Contributor Focus:** Designed for easy maintenance by one developer
+- **Pure Code Philosophy:** Minimal dependencies, focus on performance & clarity
+- **Multi-Instance Safe:** Background jobs (enrichment, tagging) run on only one instance
+- **Mobile-First Design:** Works great on phones, tablets, and desktop
+- **Cordova-Based Apps:** Same codebase, different deployments (web vs. native)
+
+## 📝 Recent Updates
+
+- ✅ 8 SEO landing pages created with structured data
+- ✅ Email templates for transactional & marketing emails
+- ✅ AI summarization & voice chat features
+- ✅ iOS push notifications
+- ✅ Location enrichment via Nominatim
+- ✅ Automatic hashtag assignment
+- ✅ Image/video dimension storage for performance
+
+---
+
+**Last Updated:** 2026-12-05  
+**Maintained By:** Mani Afschar Yazdi
