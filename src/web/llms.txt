@@ -216,7 +216,7 @@ Key tables:
 
 ## 🎯 For Marketers & SEOs
 
-**Complete Marketing Strategy:** https://github.com/maniafschar/diary/blob/main/MARKETING.md
+**Complete Marketing Strategy:** https://diary.cafe/MARKETING.md
 
 The MARKETING.md document includes:
 - **Target Audiences:** 5 detailed personas (travel bloggers, wedding planners, privacy advocates, etc.)
