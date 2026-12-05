@@ -1,27 +1,27 @@
 package com.jq.diary.service;
 
 import java.io.ByteArrayOutputStream;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.List;
 
-import org.apache.commons.io.IOUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.itextpdf.io.image.ImageDataFactory;
+import com.itextpdf.kernel.colors.ColorConstants;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfWriter;
 import com.itextpdf.layout.Document;
 import com.itextpdf.layout.borders.Border;
+import com.itextpdf.layout.borders.SolidBorder;
 import com.itextpdf.layout.element.Cell;
 import com.itextpdf.layout.element.Image;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.properties.TextAlignment;
+import com.itextpdf.layout.properties.VerticalAlignment;
 import com.jq.diary.entity.Event;
 import com.jq.diary.entity.EventImage;
 import com.jq.diary.entity.Location;
@@ -253,20 +253,45 @@ public class PdfService {
 	 * 
 	 * @throws IOException
 	 */
-	private void addPlaceholderImage(final Cell cell, final String path, final float maxWidth)
-			throws IOException {
+	private void addPlaceholderImage(final Cell cell, final String path, final float maxWidth) {
+		try {
+			// Versuche, echtes Bild zu laden
+			final byte[] imageData = Attachment.image(path);
+			if (imageData != null && imageData.length > 0) {
+				try {
+					final Image image = new Image(ImageDataFactory.create(imageData));
+
+					// Skaliere Bild zur maximalen Breite
+					final float scaledWidth = Math.min(maxWidth - 20, 400);
+					image.scaleToFit(scaledWidth, 300);
+
+					// Platziere Bild in Tabelle
+					final Table imageTable = new Table(1);
+					imageTable.setWidth(maxWidth - 20);
+					final Cell imageCell = new Cell();
+					imageCell.setBorder(Border.NO_BORDER);
+					imageCell.add(image);
+					imageTable.addCell(imageCell);
+					cell.add(imageTable);
+					return;
+				} catch (final Exception e) {
+					// Fallback auf Platzhalter bei Fehler
+					System.err.println("Fehler beim Laden des Bildes: " + e.getMessage());
+				}
+			}
+		} catch (final Exception e) {
+			// Fallback auf Platzhalter bei Fehler
+			System.err.println("Fehler beim Zugriff auf Bilddaten: " + e.getMessage());
+		}
+
+		// Fallback: Text-Platzhalter wenn Bild nicht geladen werden konnte
 		final Table placeholderTable = new Table(1);
 		final Cell placeholderCell = new Cell();
-		placeholderCell.setBorder(Border.NO_BORDER);
+		placeholderCell.setBorder(new SolidBorder(0.5f));
 		placeholderCell.setHeight(150);
 		placeholderCell.setTextAlignment(TextAlignment.CENTER);
-
-		final Image image = new Image(
-				ImageDataFactory.create(
-						IOUtils.toByteArray(new FileInputStream(Paths.get(Attachment.fullPath(path)).toFile()))));
-		cell.add(image);
-
-		placeholderCell.add(new Paragraph("[Bild]").setFontSize(10));
+		placeholderCell.setVerticalAlignment(VerticalAlignment.MIDDLE);
+		placeholderCell.add(new Paragraph("[Bild nicht verfügbar]").setFontSize(10).setFontColor(ColorConstants.GRAY));
 		placeholderTable.addCell(placeholderCell);
 		cell.add(placeholderTable);
 	}
@@ -274,7 +299,7 @@ public class PdfService {
 	/**
 	 * Fügt Platzhalter für Bilder zu Document hinzu
 	 */
-	private void addImagesToCell(final Cell cell, final Event event, final float maxWidth) throws IOException {
+	private void addImagesToCell(final Cell cell, final Event event, final float maxWidth) {
 		if (event.getEventImages() != null && !event.getEventImages().isEmpty()) {
 			for (int i = 0; i < Math.min(3, event.getEventImages().size()); i++)
 				this.addPlaceholderImage(cell, event.getEventImages().get(i).getImage(), maxWidth);
