@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.checkerframework.checker.units.qual.h;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -26,7 +27,9 @@ import com.itextpdf.layout.element.Image;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.properties.TextAlignment;
-import com.itextpdf.layout.properties.VerticalAlignment;;
+import com.itextpdf.layout.properties.VerticalAlignment;
+import com.jq.diary.entity.EventImage;
+import com.jq.diary.entity.Event;
 import com.jq.diary.repository.Repository.Attachment;
 
 @Component
@@ -335,8 +338,9 @@ public class PdfService {
 	 * Format: Datum Uhrzeit (nebeneinander, kleinere Schriftgröße, nicht fett)
 	 *         Adresse (direkt darunter)
 	 */
-	private void addHeader(final Document document, final Event event, final SimpleDateFormat dateFormat,
-			final SimpleDateFormat timeFormat) throws IOException {
+	private void addHeader(final Document document, fi
+
+		final SimpleDateFormat timeFormat) throws IOException {
 		// Datum und Uhrzeit nebeneinander mit Leerzeichen
 		final StringBuilder header = new StringBuilder();
 		h end(dateFormat.format(event.getDate()));
