@@ -3,6 +3,7 @@ package com.jq.diary.service;
 import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.List;
@@ -261,7 +262,8 @@ public class PdfService {
 		placeholderCell.setTextAlignment(TextAlignment.CENTER);
 
 		final Image image = new Image(
-				ImageDataFactory.create(IOUtils.toByteArray(new FileInputStream(Attachment.fullPath(path)))));
+				ImageDataFactory.create(
+						IOUtils.toByteArray(new FileInputStream(Paths.get(Attachment.fullPath(path)).toFile()))));
 		cell.add(image);
 
 		placeholderCell.add(new Paragraph("[Bild]").setFontSize(10));
@@ -274,9 +276,8 @@ public class PdfService {
 	 */
 	private void addImagesToCell(final Cell cell, final Event event, final float maxWidth) throws IOException {
 		if (event.getEventImages() != null && !event.getEventImages().isEmpty()) {
-			for (int i = 0; i < Math.min(3, event.getEventImages().size()); i++) {
+			for (int i = 0; i < Math.min(3, event.getEventImages().size()); i++)
 				this.addPlaceholderImage(cell, event.getEventImages().get(i).getImage(), maxWidth);
-			}
 		}
 	}
 

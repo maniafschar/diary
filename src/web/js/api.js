@@ -307,7 +307,7 @@ class api {
 					link.click();
 					document.body.removeChild(link);
 					window.URL.revokeObjectURL(url);
-					
+
 					if (success) {
 						success();
 					}
@@ -528,12 +528,12 @@ class api {
 		if (!param.method)
 			param.method = 'GET';
 		var xhr = new XMLHttpRequest();
-		
+
 		// Set responseType if specified (e.g., 'blob' for PDF downloads)
 		if (param.responseType) {
 			xhr.responseType = param.responseType;
 		}
-		
+
 		xhr.onreadystatechange = function () {
 			if (xhr.readyState == 4) {
 				if (!param.noProgressBar && api.progressbar)
@@ -564,8 +564,10 @@ class api {
 					if (param.error) {
 						xhr.param = param;
 						param.error(xhr);
-					} else
-						document.dispatchEvent(new CustomEvent('popup', { detail: { body: xhr?.responseText ? xhr.responseText : 'Ein Fehler ist aufgetreten, versuche es bitte später nochmal.' } }));
+					} else {
+						errorMsg = (xhr.responseType === '' || xhr.responseType === 'text') && xhr.responseText ? xhr.responseText : 'Ein Fehler ist aufgetreten, versuche es bitte später nochmal.';
+						document.dispatchEvent(new CustomEvent('popup', { detail: { body: errorMsg } }));
+					}
 				}
 			}
 		};
