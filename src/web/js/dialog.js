@@ -455,17 +455,15 @@ element {
 		var id = new Date().getTime() + Math.random;
 		popup.setAttribute('i', id);
 		const element = popup.appendChild(document.createElement('element'));
-		element.appendChild(document.createElement('label')).innerText = 'Jahre filtern';
-		const value = element.appendChild(document.createElement('value'));
 
 		// Erstelle Checkboxen für jedes Jahr
 		sortedYears.forEach(year => {
 			const isCurrentOrPrevious = year === currentYear || year === currentYear - 1;
-			const checkbox = value.appendChild(document.createElement('input-checkbox'));
-			checkbox.setAttribute('label', year === currentYear ? `Dieses Jahr (${year})` : `${year}`);
+			const checkbox = element.appendChild(document.createElement('input-checkbox'));
+			checkbox.setAttribute('label', `${year}`);
 			checkbox.setAttribute('name', `year-${year}`);
 			if (isCurrentOrPrevious)
-				checkbox.click();
+				checkbox.setAttribute('checked', true);
 		});
 
 		// Info-Text
@@ -473,10 +471,6 @@ element {
 		var buttonDiv = dialog.createButton(popup, 'action.pdfDownload()');
 		buttonDiv.querySelector('button').innerText = 'PDF Export';
 		document.dispatchEvent(new CustomEvent('popup', { detail: { body: popup } }));
-		document.addEventListener('popup', () => {
-			document.querySelector('event view-table').removeAttribute('mode');
-			table.removeEventListener('select', dialog.countListener);
-		}, { once: true });
 	}
 
 	static email() {
