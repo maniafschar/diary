@@ -259,8 +259,8 @@ address {
 				document.querySelector('body navigation').classList.add('loggedIn');
 			var clientName = document.querySelector('body navigation [name="clientName"]');
 			clientName.style.display = '';
-			if (api.user.currentClientId) {
-				clientName.innerText = api.clients[api.user.currentClientId].name;
+			if (api.user.currentClient.id) {
+				clientName.innerText = api.clients[api.user.currentClient.id].name;
 				if (Object.keys(api.clients).length > 1) {
 					var logo = document.querySelector('body navigation logo');
 					logo.style.cursor = 'pointer';
