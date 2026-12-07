@@ -21,10 +21,12 @@ import com.itextpdf.kernel.pdf.PdfWriter;
 import com.itextpdf.layout.Document;
 import com.itextpdf.layout.borders.Border;
 import com.itextpdf.layout.borders.SolidBorder;
+import com.itextpdf.layout.element.AreaBreak;
 import com.itextpdf.layout.element.Cell;
 import com.itextpdf.layout.element.Image;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
+import com.itextpdf.layout.properties.AreaBreakType;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.VerticalAlignment;
 import com.jq.diary.entity.ContactEvent;
@@ -56,7 +58,7 @@ public class PdfService {
 	 * Die Events werden chronologisch sortiert und mit verschiedenen Layouts
 	 * präsentiert. Beginnt mit einer Willkommensseite mit Statistiken.
 	 */
-	public ByteArrayOutputStream createPdfExport(final List<Event> events) throws IOException {
+	public ByteArrayOutputStream createPdfExport(final Contact contact, final List<Event> events) throws IOException {
 		if (events == null || events.isEmpty()) {
 			throw new IllegalArgumentException("Events liste ist leer");
 		}
@@ -68,7 +70,7 @@ public class PdfService {
 		document.setMargins(MARGIN, MARGIN, MARGIN, MARGIN);
 
 		// Willkommensseite vor den Events
-		this.addWelcomePage(document, events);
+		this.addWelcomePage(document, contact, events);
 
 		// Sortiere Events chronologisch (neueste zuerst)
 		Collections.sort(events, (a, b) -> b.getDate().compareTo(a.getDate()));
@@ -513,7 +515,7 @@ public class PdfService {
 	/**
 	 * Erstellt eine Willkommensseite mit Statistiken
 	 */
-	private void addWelcomePage(final Document document, final List<Event> events) {
+	private void addWelcomePage(final Document document, final Contact contact, final List<Event> events) {
 		final Calendar cal = new GregorianCalendar();
 		final int currentYear = cal.get(Calendar.YEAR);
 
@@ -570,7 +572,7 @@ public class PdfService {
 		}
 
 		// Willkommenstext
-		document.add(new Paragraph("Reisetagebuch").setFontSize(28).setMarginBottom(5));
+		document.add(new Paragraph(contact.getClient().getName()).setFontSize(28).setMarginBottom(5));
 		document.add(new Paragraph(String.valueOf(currentYear))
 				.setFontSize(16).setMarginBottom(20).setFontColor(ColorConstants.DARK_GRAY));
 
@@ -603,7 +605,7 @@ public class PdfService {
 		document.add(statsTable);
 
 		// Seitenumbruch
-		document.add(new Paragraph("\n\n\n\n\n\n\n\n\n\n"));
+		document.add(new AreaBreak(AreaBreakType.NEXT_PAGE));
 	}
 
 	/**
