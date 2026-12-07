@@ -104,7 +104,6 @@ class ViewCalendar extends HTMLElement {
 	min-height: 6rem;
 	margin: 0.2em;
 	border-radius: 1em;
-	background: rgba(255, 255, 255, 0.3);
 }
 
 .cal-month.active .cal-day .day-num {
@@ -134,6 +133,7 @@ class ViewCalendar extends HTMLElement {
 	border-radius: 1em;
 	padding: 0.2em;
 	transition: all .4s ease-out;
+	background: rgba(255, 255, 255, 0.3);
 }
 	
 .day-num span.holiday {
@@ -194,6 +194,8 @@ class ViewCalendar extends HTMLElement {
 	text-overflow: ellipsis;
 	cursor: pointer;
 	position: relative;
+	margin: 0.2em 0;
+	border-radius: 1em;
 }
 .bronze {
 	background: #CD7F3230;
