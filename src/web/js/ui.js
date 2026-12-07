@@ -105,7 +105,7 @@ class ui {
 		logo.appendChild(document.createElement('img')).setAttribute('src', 'image/title.png');
 		var name = logo.appendChild(document.createElement('h2'));
 		name.setAttribute('name', 'clientName');
-		name.innerText = api.clients[api.user.currentClientId].name;
+		name.innerText = api.clients[api.user.currentClient.id].name;
 		if (Object.keys(api.clients).length > 1)
 			logo.onclick = () => { this.openMoreMenu(); document.dispatchEvent(new CustomEvent('dialog-client')) };
 		document.body.appendChild(menu);
