@@ -225,8 +225,8 @@ ${dialog.stylePictures}`;
 			dialog.createField(popup, 'Name', 'name', null, contact.name);
 			dialog.createField(popup, 'Email', 'email');
 			if (api.user.admin && contact.id == api.user.id) {
-				dialog.createField(popup, 'Blogname', 'clientName', null, api.clients[api.user.currentClientId].name);
-				dialog.createField(popup, 'Beschreibung', 'clientNote', 'textarea', api.clients[api.user.currentClientId].note);
+				dialog.createField(popup, 'Blogname', 'clientName', null, api.clients[api.user.currentClient.id].name);
+				dialog.createField(popup, 'Beschreibung', 'clientNote', 'textarea', api.clients[api.user.currentClient.id].note);
 				popup.appendChild(document.createElement('label')).innerText = 'Bild';
 				var pictures = popup.appendChild(document.createElement('value'));
 				pictures.classList.add('pictures');
@@ -415,14 +415,14 @@ element {
 	static client() {
 		var popup = document.createElement('div');
 		var selection = popup.appendChild(document.createElement('input-selection'));
-		selection.setAttribute('value', api.user.currentClientId);
+		selection.setAttribute('value', api.user.currentClient.id);
 		document.dispatchEvent(new CustomEvent('popup', { detail: { body: popup } }));
 		var keys = Object.keys(api.clients);
 		for (var i = 0; i < keys.length; i++)
 			selection.add(keys[i], api.clients[keys[i]].name);
 		selection.open();
 		document.querySelector('dialog-popup').content().querySelector('input-selection').addEventListener('changed', () => {
-			api.user.currentClientId = document.querySelector('dialog-popup').content().querySelector('input-selection').getAttribute('value');
+			api.user.currentClient.id = document.querySelector('dialog-popup').content().querySelector('input-selection').getAttribute('value');
 			document.dispatchEvent(new CustomEvent('event'));
 			document.dispatchEvent(new CustomEvent('contact'));
 			document.dispatchEvent(new CustomEvent('popup'));
