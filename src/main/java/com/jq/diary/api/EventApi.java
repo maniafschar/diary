@@ -260,7 +260,7 @@ public class EventApi extends ApplicationApi {
 		}
 		
 		// PDF generieren
-		java.io.ByteArrayOutputStream pdfOutput = this.pdfService.createPdfExport(events);
+		java.io.ByteArrayOutputStream pdfOutput = this.pdfService.createPdfExport(contact, events);
 		
 		// Response für Stream-Download konfigurieren
 		response.setContentType("application/pdf");
