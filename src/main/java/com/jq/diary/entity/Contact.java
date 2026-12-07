@@ -34,7 +34,7 @@ public class Contact extends BaseEntity {
 	private Boolean notification = true;
 	private Boolean verified = false;
 	private Long passwordReset = Long.valueOf(0);
-	private BigInteger currentClientId;
+	private Client currentClient;
 	/** ISO 639-1 code, e.g. "de". */
 	private String language;
 	@Enumerated(EnumType.STRING)
@@ -80,12 +80,12 @@ public class Contact extends BaseEntity {
 		this.clients = clients;
 	}
 
-	public BigInteger getCurrentClientId() {
+	public Client getCurrentClient() {
 		return this.currentClientId;
 	}
 
-	public void setCurrentClientId(final BigInteger currentClientId) {
-		this.currentClientId = currentClientId;
+	public void setCurrentClient(final Client currentClient) {
+		this.currentClient = currentClient;
 	}
 
 
