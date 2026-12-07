@@ -573,7 +573,7 @@ public class PdfService {
 		}
 
 		// Willkommenstext
-		document.add(new Paragraph(contact.getClient().getName()).setFontSize(28).setMarginBottom(5));
+		document.add(new Paragraph(contact.getCurrentClient().getName()).setFontSize(28).setMarginBottom(5));
 		document.add(new Paragraph(String.valueOf(currentYear))
 				.setFontSize(16).setMarginBottom(20).setFontColor(ColorConstants.DARK_GRAY));
 
