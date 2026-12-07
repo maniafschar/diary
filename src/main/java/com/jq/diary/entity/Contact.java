@@ -13,6 +13,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
@@ -34,6 +35,7 @@ public class Contact extends BaseEntity {
 	private Boolean notification = true;
 	private Boolean verified = false;
 	private Long passwordReset = Long.valueOf(0);
+	@ManyToOne
 	private Client currentClient;
 	/** ISO 639-1 code, e.g. "de". */
 	private String language;
