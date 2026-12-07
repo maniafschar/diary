@@ -75,8 +75,8 @@ public class EventApi extends ApplicationApi {
 	@GetMapping("list")
 	public List<Event> getList(@RequestHeader final BigInteger contactId, @RequestHeader final BigInteger clientId) {
 		final Contact contact = this.authorizationService.requireContact(contactId, clientId);
-		if (!clientId.equals(contact.getCurrentClientId())) {
-			contact.setCurrentClientId(clientId);
+		if (!clientId.equals(contact.getCurrentClient().getId())) {
+			contact.setCurrentClient(this.repository.one(Client.class, clientId));
 			this.repository.save(contact);
 		}
 		return this.filter(
