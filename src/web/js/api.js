@@ -397,7 +397,7 @@ class api {
 			xhr.setRequestHeader('contactId', api.user.id);
 			xhr.setRequestHeader('salt', salt);
 			xhr.setRequestHeader('password', Encryption.hash(api.user.password + salt + api.user.id));
-			xhr.setRequestHeader('clientId', api.user.currentClientId);
+			xhr.setRequestHeader('clientId', api.user.currentClient.id);
 			xhr.onprogress = () => {
 				if (xhr.status >= 200 && xhr.status < 300)
 					consume(false);
@@ -578,8 +578,8 @@ class api {
 			xhr.setRequestHeader('contactId', api.user.id);
 			xhr.setRequestHeader('salt', salt);
 			xhr.setRequestHeader('password', Encryption.hash(api.user.password + salt + api.user.id));
-			if (api.user.currentClientId)
-				xhr.setRequestHeader('clientId', api.user.currentClientId);
+			if (api.user.currentClient.id)
+				xhr.setRequestHeader('clientId', api.user.currentClient.id);
 		}
 		if (typeof param.body == 'string')
 			xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
