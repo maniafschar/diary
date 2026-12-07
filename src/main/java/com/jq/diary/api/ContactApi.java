@@ -52,7 +52,7 @@ public class ContactApi extends ApplicationApi {
 			return null;
 		if (contact.getId() == null) {
 			contact.getClients().add(this.repository.one(Client.class, clientId));
-			contact.setCurrentClientId(contact.getClients().iterator().next().getId());
+			contact.setCurrentClientId(contact.getClients().iterator().next());
 			this.contactService.save(contact);
 			return contact.getId();
 		}
