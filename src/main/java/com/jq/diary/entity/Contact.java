@@ -81,7 +81,7 @@ public class Contact extends BaseEntity {
 	}
 
 	public Client getCurrentClient() {
-		return this.currentClientId;
+		return this.currentClient;
 	}
 
 	public void setCurrentClient(final Client currentClient) {
