@@ -23,11 +23,11 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
-import reactor.core.publisher.Flux;
-
 import com.google.genai.types.Content;
 import com.google.genai.types.Part;
 import com.jq.diary.entity.Ticket;
+
+import reactor.core.publisher.Flux;
 
 @Service
 public class AiService {
@@ -174,7 +174,7 @@ public class AiService {
 					baseUrl = "https://100.65.185.69/v1";
 					completionsPath = "/chat/completions";
 					apiKey = this.benKey;
-					defaultModel = "swift-1.5-qwen3.8-27b";
+					defaultModel = "unsloth-qwen4-35b-a3b-gguf";
 					thinking = true;
 				}
 				case Ollama -> {
