@@ -134,7 +134,7 @@ class ViewCalendar extends HTMLElement {
 	border-radius: 1em;
 	padding: 0.2em;
 	transition: all .4s ease-out;
-	background: rgba(255, 255, 255, 0.3);
+	background: rgba(255, 255, 255, 0.5);
 }
 	
 .day-num span.holiday {
@@ -151,7 +151,11 @@ class ViewCalendar extends HTMLElement {
 	height: 1.8em;
 }
 
-.day-rating svg { display: block; width: 100%; height: 100%; }
+.day-rating svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
 
 .cal-day.other-month>div {
 	opacity: 0.3;
