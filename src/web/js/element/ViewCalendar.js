@@ -175,6 +175,7 @@ class ViewCalendar extends HTMLElement {
 	justify-content: center;
 	min-width: 1.6em;
 	min-height: 1.6em;
+	padding: 0 0.25em 0 0.5em;
 }
 
 .cal-day.today .day-num {
