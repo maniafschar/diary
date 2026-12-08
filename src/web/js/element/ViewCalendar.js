@@ -61,7 +61,6 @@ class ViewCalendar extends HTMLElement {
 .cal-month-title {
 	text-align: center;
 	padding: 0.45em 0;
-	color: rgba(0, 0, 80, 0.75);
 	color: var(--background-clickable-highlight);
 	font-size: var(--font-size-big);
 	font-weight: bold;
@@ -80,6 +79,7 @@ class ViewCalendar extends HTMLElement {
 .cal-weekdays {
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
+	font-size: var(--font-size-small);
 }
 
 	
@@ -108,7 +108,7 @@ class ViewCalendar extends HTMLElement {
 
 .cal-month.active .cal-day .day-num {
 	color: white;
-	background: var(--background-clickable);
+	background: var(--background-clickable-highlight);
 }
 
 .cal-day.empty {
