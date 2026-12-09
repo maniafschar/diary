@@ -521,17 +521,21 @@ public class PdfService {
 		final int currentYear = cal.get(Calendar.YEAR);
 
 		// Statistiken berechnen
-		int totalEvents = events.size();
 		int thisYearCount = 0;
 		double totalRating = 0;
 		int ratedCount = 0;
+		int imageCount = 0;
 		final Set<String> uniqueLocations = new HashSet<>();
+		final Set<String> uniqueTowns = new HashSet<>();
 		final Set<String> uniqueHashtags = new HashSet<>();
 		final Set<String> uniqueContacts = new HashSet<>();
 		Date earliestDate = null;
 		Date latestDate = null;
 
 		for (final Event event : events) {
+			if (event.getEventImages() != null)
+				imageCount += event.getEventImages().size();
+
 			if (event.getDate() != null) {
 				final Calendar eventCal = new GregorianCalendar();
 				eventCal.setTime(event.getDate());
@@ -549,6 +553,10 @@ public class PdfService {
 
 			if (event.getLocation() != null && event.getLocation().getName() != null) {
 				uniqueLocations.add(event.getLocation().getName());
+			}
+
+			if (event.getLocation() != null && event.getLocation().getCity() != null) {
+				uniqueTowns.add(event.getLocation().getCity());
 			}
 
 			if (event.getHashtags() != null && !event.getHashtags().isEmpty()) {
@@ -584,15 +592,16 @@ public class PdfService {
 		statsTable.setWidth(400);
 		statsTable.setMarginBottom(20);
 
-		this.addStatRow(statsTable, "Gesamtzahl Einträge", String.valueOf(totalEvents));
 		this.addStatRow(statsTable, "Einträge dieses Jahr", String.valueOf(thisYearCount));
-		this.addStatRow(statsTable, "Besuchte Orte", String.valueOf(uniqueLocations.size()));
+		this.addStatRow(statsTable, "Besuchte Locations", String.valueOf(uniqueLocations.size()));
+		this.addStatRow(statsTable, "Besuchte Orte", String.valueOf(uniqueTowns.size()));
+		this.addStatRow(statsTable, "Anzahl Bilder", String.valueOf(imageCount));
 		this.addStatRow(statsTable, "Eindeutige Hashtags", String.valueOf(uniqueHashtags.size()));
 		this.addStatRow(statsTable, "Verschiedene Personen", String.valueOf(uniqueContacts.size()));
 
 		if (ratedCount > 0) {
 			final double avgRating = totalRating / ratedCount;
-			this.addStatRow(statsTable, "Durchschnittliche Bewertung", String.format("%.1f / 5.0", avgRating));
+			this.addStatRow(statsTable, "Durchschnittliche Bewertung", String.format("%.1f / 5.0", avgRating / 20));
 		}
 
 		if (earliestDate != null) {
