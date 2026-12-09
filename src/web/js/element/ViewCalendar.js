@@ -314,7 +314,6 @@ class ViewCalendar extends HTMLElement {
 			return;
 		this._scrollFrame = requestAnimationFrame(() => {
 			this._scrollFrame = null;
-			this.updateActiveMonth(container);
 			if (container.scrollTop < 300)
 				this.prependMonths(container, 3);
 			else if (container.scrollHeight - container.scrollTop - container.clientHeight < 300)
@@ -329,8 +328,11 @@ class ViewCalendar extends HTMLElement {
 		const top = viewport.top + 20;
 		let activeMonth = null;
 		container.querySelectorAll('.cal-month').forEach(month => {
-			if (!activeMonth && month.querySelector('.cal-days').lastElementChild.getBoundingClientRect().top > top)
-				activeMonth = month;
+			if (!activeMonth) {
+				const days = month.querySelectorAll('.cal-days .cal-day');
+				if (days[days.length - 7].getBoundingClientRect().top > top)
+					activeMonth = month;
+			}
 			month.classList.remove('active');
 		});
 		if (!activeMonth)
