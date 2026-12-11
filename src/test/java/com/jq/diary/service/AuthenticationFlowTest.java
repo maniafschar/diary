@@ -86,7 +86,11 @@ class AuthenticationFlowTest {
 				.resolve("keys/publicDB.key"));
 		final String encryptedToken = Encryption.encrypt(token, publicKey);
 		final String encryptedPassword = Encryption.encrypt("new-password", publicKey);
-		assertEquals(200, api.postVerify(encryptedToken, encryptedPassword).getStatusCode().value());
+		final var response = api.postVerify(encryptedToken, encryptedPassword);
+		assertEquals(200, response.getStatusCode().value());
+		assertInstanceOf(Contact.class, response.getBody());
+		assertEquals(contact.getId(), ((Contact) response.getBody()).getId());
+		assertNull(((Contact) response.getBody()).getPassword());
 		assertEquals(400, api.postVerify(encryptedToken, encryptedPassword).getStatusCode().value());
 		final EntityManager check = this.factory.createEntityManager();
 		final Contact saved = check.find(Contact.class, contact.getId());

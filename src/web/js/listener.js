@@ -270,6 +270,22 @@ address {
 
 			var table = document.querySelector('event view-table');
 			table.list = events;
+			var emptyState = document.querySelector('.event .empty-state');
+			var showEmptyState = !events.length && !api.tempAccessToken && !!api.user?.id;
+			emptyState.hidden = !showEmptyState;
+			if (showEmptyState) {
+				var hour = new Date().getHours();
+				emptyState.querySelector('h2').textContent = hour < 11
+					? 'Das wird ein guter Tag!'
+					: hour < 17
+						? 'Wie läuft Dein Tag bisher?'
+						: 'Wie war Dein Tag bis jetzt?';
+				emptyState.querySelector('p').textContent = hour < 11
+					? 'Was hast Du heute vor? Halte Deine Pläne fest und mach Dein Tagebuch zu Deinem ganz persönlichen Ort.'
+					: hour < 17
+						? 'Was hast Du heute schon erlebt? Halte die kleinen und großen Momente fest, bevor sie verblassen.'
+						: 'Lass den Tag noch einmal Revue passieren und bewahre die schönen, überraschenden oder ganz normalen Momente.';
+			}
 			if (!table.columns.length) {
 				var now = new Date();
 				table.setOpenDetail(event => listener.updateViewImage(document.querySelector('event view-table').list[ui.parents(event.target, 'tr').getAttribute('i')].id));

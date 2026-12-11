@@ -62,11 +62,12 @@ public class AuthenticationApi extends ApplicationApi {
 	}
 
 	@PostMapping("verify")
-	public ResponseEntity<String> postVerify(final String token, final String password) {
-		if (this.authenticationService.recoverVerifyEmail(Encryption.decryptBrowser(token),
-				Encryption.decryptBrowser(password)) == null)
+	public ResponseEntity<?> postVerify(final String token, final String password) {
+		final Contact contact = this.authenticationService.recoverVerifyEmail(Encryption.decryptBrowser(token),
+				Encryption.decryptBrowser(password));
+		if (contact == null)
 			return ResponseEntity.badRequest().body("Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.");
-		return ResponseEntity.ok().build();
+		return ResponseEntity.ok(Utilities.filter(contact));
 	}
 
 	@GetMapping("client/{access}")

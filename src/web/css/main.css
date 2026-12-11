@@ -456,6 +456,47 @@ body>main>container element div.title count {
 	font-weight: normal;
 }
 
+.empty-state {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: 1.5rem;
+	text-align: center;
+}
+
+.empty-state[hidden] {
+	display: none;
+}
+
+.empty-state-content {
+	width: min(38rem, 100%);
+	padding: clamp(1.5rem, 5vw, 3rem);
+	border: 1px solid rgba(0, 0, 120, 0.1);
+	border-radius: 1.5rem;
+	background: rgba(255, 255, 255, 0.76);
+	box-shadow: 0 0.75rem 2.5rem rgba(0, 0, 80, 0.1);
+}
+
+.empty-state-icon {
+	color: #d58a45;
+	font-size: 2rem;
+	line-height: 1;
+}
+
+.empty-state h2 {
+	margin: 1rem 0 0.5rem;
+}
+
+.empty-state p {
+	max-width: 30rem;
+	margin: 0 auto 1.5rem;
+}
+
+.empty-state button {
+	background: var(--background-clickable-highlight);
+}
+
 body>main>container>element.login {
 	text-align: left;
 	overflow: auto;
