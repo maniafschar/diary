@@ -244,25 +244,25 @@ class action {
 		name.style.backgroundColor = '';
 		email.style.backgroundColor = '';
 		legalCheck.style.color = '';
-		var client = {
-			name: blogname.value,
-			contacts: [
+		var contact = {
+			name: name.value,
+			email: email.value,
+			clients: [
 				{
-					name: name.value,
-					email: email.value
+					name: blogname.value
 				}
 			]
 		};
 		var error = '';
-		if (!client.name) {
+		if (!contact.clients[0].name) {
 			blogname.style.backgroundColor = colorError;
 			error += '<li>Gib den Namen Deines Tagebuchs ein.</li>';
 		}
-		if (!client.contacts[0].name) {
+		if (!contact.name) {
 			name.style.backgroundColor = colorError;
 			error += '<li>Gib bitte Deinen Namen ein.</li>';
 		}
-		if (client.contacts[0].email?.indexOf('@') < 1) {
+		if (contact.email?.indexOf('@') < 1) {
 			email.style.backgroundColor = colorError;
 			error += '<li>Gib bitte Deine Email ein.</li>';
 		}
@@ -273,7 +273,7 @@ class action {
 		if (error)
 			document.querySelector('element.login error.createClient').innerHTML = '<ul>' + error + '</ul>';
 		else
-			api.authentication.postCreate(client, () => {
+			api.authentication.postCreate(contact, () => {
 				document.querySelectorAll('element.login [i="create"]').forEach(e => e.value = '');
 				document.querySelector('element.login input-checkbox[name="legal"]').setAttribute('checked', 'false');
 				document.dispatchEvent(new CustomEvent('popup', { detail: { body: 'Lieben Dank für Deine Registrierung, eine Email wurde Dir zugesendet. Bestätige diese, um in Deine neue Gruppe zu gelangen.' } }));
