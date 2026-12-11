@@ -405,6 +405,10 @@ a {
 	cancelImageLoad() {
 		this.mediaLoadId = (this.mediaLoadId || 0) + 1;
 		clearTimeout(this.imageProgressTimer);
+		if (this.pendingVideo) {
+			this.pendingVideo.remove();
+			this.pendingVideo = null;
+		}
 		if (this.imageLoad) {
 			this.imageLoad.onload = null;
 			this.imageLoad.onerror = null;
@@ -414,6 +418,7 @@ a {
 		container.classList.remove('loading');
 		container.querySelector('progress-bar').close();
 		container.querySelector('load-error').hidden = true;
+		container.querySelector('load-error').textContent = 'Das Bild konnte nicht geladen werden.';
 	}
 
 	clearMedia() {
@@ -526,30 +531,45 @@ a {
 			};
 			var current = video.style.display == 'none' ? img : video;
 			if (imageData.mediaType?.startsWith('video/')) {
-				clearTimeout(this.imageProgressTimer);
-				imageContainer.querySelector('progress-bar').close();
-				current.addEventListener('transitionend', () => {
-					img.src = '';
-					img.style.display = 'none';
-					next.classList.remove('next');
-					next.previousSibling.remove();
-					selectDot();
-					this.loading = false;
-					setTimeout(() => {
-						imageContainer.style.height = (next.videoHeight * window.innerWidth / next.videoWidth) + 'px';
-						if (speak && this.list[this.index].text)
-							next.addEventListener('ended', () => this.speakText());
-						next.play();
-					}, 50);
-				}, { once: true });
+				var loadId = this.mediaLoadId;
 				var next = video.parentElement.insertBefore(document.createElement('video'), imageContainer.querySelector('progress-bar'));
+				this.pendingVideo = next;
 				next.controls = true;
-				next.autoplay = true;
 				next.setAttribute('playsinline', true);
 				next.classList.add('next');
-				next.appendChild(document.createElement('source')).src = src;
+				var source = next.appendChild(document.createElement('source'));
+				var fail = () => {
+					if (loadId !== this.mediaLoadId || this.pendingVideo !== next)
+						return;
+					clearTimeout(this.imageProgressTimer);
+					imageContainer.querySelector('progress-bar').close();
+					imageContainer.querySelector('load-error').textContent = 'Das Video konnte nicht geladen werden.';
+					imageContainer.querySelector('load-error').hidden = false;
+					this.pendingVideo = null;
+					next.remove();
+					this.loading = false;
+				};
+				next.addEventListener('error', fail);
+				source.addEventListener('error', fail);
+				next.addEventListener('loadedmetadata', () => {
+					if (loadId !== this.mediaLoadId || this.pendingVideo !== next)
+						return;
+					clearTimeout(this.imageProgressTimer);
+					imageContainer.querySelector('progress-bar').close();
+					img.src = '';
+					img.style.display = 'none';
+					video.remove();
+					next.classList.remove('next');
+					this.pendingVideo = null;
+					selectDot();
+					this.loading = false;
+					imageContainer.style.height = (next.videoHeight * data.offsetWidth / next.videoWidth) + 'px';
+					if (speak && this.list[this.index].text)
+						next.addEventListener('ended', () => this.speakText());
+					next.play().catch(error => console.warn('Video konnte nicht automatisch gestartet werden:', error));
+				}, { once: true });
+				source.src = src;
 				next.load();
-				setTimeout(() => current.style.opacity = 0, 50);
 			} else {
 				if (imageData?.width > 0 && imageData?.height > 0) {
 					imageContainer.style.height = (imageData.height * data.offsetWidth / imageData.width) + 'px';
