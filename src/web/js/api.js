@@ -103,7 +103,7 @@ class api {
 			});
 		},
 
-		postVerify(token, password, success) {
+		postVerify(token, password, success, error) {
 			api.user = { id: 0 };
 			var x = 0;
 			for (var i = 0; i < token.length; i++) {
@@ -116,7 +116,9 @@ class api {
 			api.ajax({
 				url: 'authentication/verify?token=' + encodeURIComponent(Encryption.encPUB(token.substring(0, 10) + s2 + token.substring(10))) + '&password=' + encodeURIComponent(Encryption.encPUB(password)),
 				method: 'POST',
-				success: success
+				success: success,
+				error: error,
+				noErrorTicket: true
 			});
 		},
 
@@ -554,7 +556,7 @@ class api {
 				} else {
 					if (api.user?.id == 0)
 						api.user = null;
-					if (xhr.status < 500) {
+					if (xhr.status < 500 && !param.noErrorTicket) {
 						var xhrError = new XMLHttpRequest();
 						xhrError.open('POST', api.url + 'ticket', true);
 						xhrError.setRequestHeader('Content-Type', 'application/json');

@@ -4,6 +4,7 @@ import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import org.apache.commons.mail.EmailException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 import com.jq.diary.entity.Client;
@@ -31,6 +33,10 @@ import com.jq.diary.util.Encryption;
 import com.jq.diary.util.Json;
 import com.jq.diary.util.Utilities;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
+
 @Service
 public class AuthenticationService {
 	private static final List<String> USED_SALTS = new ArrayList<>();
@@ -38,6 +44,9 @@ public class AuthenticationService {
 	private static final Map<BigInteger, Password> PW = new HashMap<>();
 	private static final Map<BigInteger, FailedAttempts> FAILED_AUTHS = new HashMap<>();
 	private static long TIMEOUT = 3600000L;
+	private static final long RESET_LINK_LIFETIME = 24 * 60 * 60 * 1000L;
+	private static final SecureRandom RESET_RANDOM = new SecureRandom();
+	private static final String RESET_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 	@Autowired
 	private AdminService adminService;
@@ -47,6 +56,9 @@ public class AuthenticationService {
 
 	@Autowired
 	private Repository repository;
+
+	@PersistenceContext
+	private EntityManager em;
 
 	private static class Password {
 		private final String password;
@@ -154,7 +166,8 @@ public class AuthenticationService {
 
 	private String createEmailLoginLink(final Contact contact, final String link) {
 		return "Hallo " + contact.getName() + ",\n\nklick auf den Link\n\nhttps://diary.cafe?" + link
-				+ "\n\nDu kannst dann Dein Passwort setzen.\n\nViele Grüße\nhttps://diary.cafe";
+				+ "\n\nDu kannst dann Dein Passwort setzen. Der Link ist 24 Stunden gültig und einmal verwendbar."
+				+ "\n\nViele Grüße\nhttps://diary.cafe";
 	}
 
 	public Contact login(final String email, final String password, final String salt) {
@@ -176,7 +189,10 @@ public class AuthenticationService {
 	}
 
 	private String generateLoginParam(final Contact contact) {
-		final String s = Utilities.generatePin(42);
+		final StringBuilder random = new StringBuilder();
+		for (int i = 0; i < 42; i++)
+			random.append(RESET_ALPHABET.charAt(RESET_RANDOM.nextInt(RESET_ALPHABET.length())));
+		final String s = random.toString();
 		long x = 0;
 		for (int i = 0; i < s.length(); i++) {
 			x += s.charAt(i);
@@ -185,12 +201,7 @@ public class AuthenticationService {
 		}
 		String s2 = "" + x;
 		s2 += s.substring(1, 11 - s2.length());
-		String old = contact.getLoginLink();
-		if (old == null)
-			old = "";
-		else if (old.length() > 207)
-			old = old.substring(52);
-		contact.setLoginLink(old + s.substring(0, 10) + s2 + s.substring(10));
+		contact.setLoginLink(s.substring(0, 10) + s2 + s.substring(10) + ":" + System.currentTimeMillis());
 		return s;
 	}
 
@@ -204,6 +215,7 @@ public class AuthenticationService {
 		}
 	}
 
+	@Transactional
 	public void createClient(final Contact contact) {
 		if (contact == null || contact.getClients() == null || contact.getClients().size() == 0)
 			throw new RuntimeException("Missing data");
@@ -213,20 +225,23 @@ public class AuthenticationService {
 		if (contact.getEmail() == null
 				|| !contact.getEmail().matches("^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$"))
 			throw new RuntimeException("Invalid email");
-		this.repository.save(client);
+		final Timestamp createdAt = new Timestamp(Instant.now().toEpochMilli());
+		client.setCreatedAt(createdAt);
+		contact.setCreatedAt(createdAt);
+		this.em.persist(client);
 		contact.getClients().clear();
 		contact.getClients().add(client);
 		contact.setAdmin(true);
 		contact.setCurrentClient(client);
+		contact.setEmail(contact.getEmail().toLowerCase().trim());
+		final String link = this.generateLoginParam(contact);
+		this.setPassword(contact, Utilities.generatePin(20));
+		this.em.persist(contact);
+		this.em.flush();
 		try {
-			this.emailService.send(contact.getEmail(),
-					this.createEmailLoginLink(contact, this.generateLoginParam(contact)));
-			contact.setEmail(contact.getEmail().toLowerCase().trim());
-			this.savePassword(contact, Utilities.generatePin(20));
-		} catch (final IllegalArgumentException ex) {
-			throw new IllegalArgumentException("email");
+			this.emailService.send(contact.getEmail(), this.createEmailLoginLink(contact, link));
 		} catch (final EmailException ex) {
-			throw new IllegalArgumentException("email");
+			throw new IllegalStateException("Die Registrierungs-E-Mail konnte nicht gesendet werden.", ex);
 		}
 	}
 
@@ -269,34 +284,52 @@ public class AuthenticationService {
 		}
 	}
 
+	@Transactional(rollbackFor = EmailException.class)
 	public String recoverSendEmail(final String email) throws EmailException {
-		final List<Contact> list = this.repository
-				.list("from Contact where email=?1", Contact.class, email);
+		final List<Contact> list = this.em.createQuery("from Contact where email=:email", Contact.class)
+				.setParameter("email", email).setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
 		if (list.size() > 0) {
 			final Contact contact = list.get(0);
 			final String s = this.generateLoginParam(contact);
-			this.repository.save(contact);
 			this.emailService.send(contact.getEmail(), this.createEmailLoginLink(contact, s));
 			return "ok";
 		}
 		return "nok:Email";
 	}
 
+	@Transactional
 	public Contact recoverVerifyEmail(final String token, final String password) {
-		final List<Contact> list = this.repository.list("from Contact where loginLink like ?1",
-				Contact.class, "%" + token + "%");
+		if (token == null || !token.matches("[a-zA-Z0-9]{52}") || password == null || password.length() < 6)
+			return null;
+		final List<Contact> list = this.em.createQuery("from Contact where loginLink like :token", Contact.class)
+				.setParameter("token", token + ":%").setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
 		if (list.size() != 1)
 			return null;
 		final Contact contact = list.get(0);
+		final String stored = contact.getLoginLink();
+		if (stored == null || !stored.startsWith(token + ":"))
+			return null;
+		final long created;
+		try {
+			created = Long.parseLong(stored.substring(token.length() + 1));
+		} catch (final NumberFormatException ex) {
+			return null;
+		}
+		final long now = System.currentTimeMillis();
+		if (created > now || now - created >= RESET_LINK_LIFETIME)
+			return null;
 		contact.setVerified(Boolean.TRUE);
-		this.savePassword(contact, password);
+		contact.setLoginLink(null);
+		this.setPassword(contact, password);
+		this.em.createQuery("delete from ContactToken where contact.id=:id")
+				.setParameter("id", contact.getId()).executeUpdate();
 		return contact;
 	}
 
-	private void savePassword(final Contact contact, final String password) {
+	private void setPassword(final Contact contact, final String password) {
 		contact.setPassword(Encryption.encryptDB(password));
-		contact.setPasswordReset(Instant.now().toEpochMilli());
-		this.repository.save(contact);
+		final long previous = contact.getPasswordReset() == null ? 0 : contact.getPasswordReset();
+		contact.setPasswordReset(Math.max(Instant.now().toEpochMilli(), previous + 1));
 	}
 
 	private String getHash(final String s) {

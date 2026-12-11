@@ -4,6 +4,19 @@ class InputPassword extends HTMLElement {
 	constructor() {
 		super();
 		this._root = this.attachShadow({ mode: 'open' });
+		this._value = '';
+		this._visible = false;
+	}
+	get value() {
+		const input = this._visible ? this._display : this._password;
+		return input ? input.value : this._value;
+	}
+	set value(value) {
+		this._value = value || '';
+		if (this._display)
+			this._display.value = this._value;
+		if (this._password)
+			this._password.value = this._value;
 	}
 	connectedCallback() {
 		this._root.appendChild(document.createElement('style')).textContent = `
@@ -70,17 +83,21 @@ button>img {
 	height: 100%;
 }`;
 		var display = this._root.appendChild(document.createElement('input'));
+		this._display = display;
 		display.classList.add('display');
 		display.style.opacity = 0;
-		display.addEventListener('keyup', e => this.value = display.value);
+		display.addEventListener('input', e => this.value = display.value);
 		var password = this._root.appendChild(document.createElement('input'));
+		this._password = password;
 		password.type = 'password';
-		password.addEventListener('keyup', e => this.value = password.value);
+		password.addEventListener('input', e => this.value = password.value);
+		this.value = this._value;
 		var button = this._root.appendChild(document.createElement('button'));
 		button.appendChild(document.createElement('img')).src = 'image/eye.svg';
 		button.onclick = () => {
 			if (parseInt(password.style.opacity) == 0) {
 				password.value = this.value || '';
+				this._visible = false;
 				password.style.zIndex = 3;
 				password.addEventListener('transitionend', () => {
 					display.style.zIndex = 1;
@@ -90,6 +107,7 @@ button>img {
 				display.style.opacity = 0;
 			} else {
 				display.value = this.value || '';
+				this._visible = true;
 				password.addEventListener('transitionend', () => {
 					display.style.zIndex = 2;
 					password.style.zIndex = 1;

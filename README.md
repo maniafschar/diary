@@ -7,6 +7,10 @@ By [**Mani Afschar Yazdi**](https://diary.cafe)
 
 diary is the **Java/HTML5/JavaScript** implemented in pure Java Spring/itext and JavaScript/CSS because of performance, purity of code, ease of developing and maintaining.
 
+## Registration and password reset
+
+Registration and password-reset links expire after 24 hours, can be used once, and are replaced when a new link is requested. Deploying this version invalidates links issued by earlier versions; users must request a new link. A successful password reset signs out remembered sessions.
+
 ## Location address details
 
 Before deploying, apply `src/main/resources/db/location-address-details.sql` to the main database. If the `location` table does not yet have the `city` column from the preceding statistics change, also run `ALTER TABLE location ADD COLUMN city VARCHAR(255) NULL;`. These migrations are not applied automatically.

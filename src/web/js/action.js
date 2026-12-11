@@ -207,11 +207,12 @@ class action {
 
 	static loginResetPasswordPost() {
 		var popup = document.querySelector('dialog-popup').content();
-		if (popup.querySelector('input-password').value.length > 5)
+		if ((popup.querySelector('input-password').value || '').length > 5)
 			api.authentication.postVerify(popup.querySelector('input[type="hidden"]').value,
-				popup.querySelector('input-password').value, () => document.dispatchEvent(new CustomEvent('popup')));
+				popup.querySelector('input-password').value, () => document.dispatchEvent(new CustomEvent('popup')),
+				xhr => popup.querySelector('error').innerText = xhr.responseText || 'Das Passwort konnte nicht gesetzt werden.');
 		else
-			popup.querySelector('error').innerText = 'Gib Bitte ein Passwort ein.';
+			popup.querySelector('error').innerText = 'Das Passwort muss mindestens 6 Zeichen lang sein.';
 	}
 
 	static loginVerify(contact) {

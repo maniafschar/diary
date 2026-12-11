@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.apache.commons.mail.EmailException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -61,9 +62,11 @@ public class AuthenticationApi extends ApplicationApi {
 	}
 
 	@PostMapping("verify")
-	public void postVerify(final String token, final String password) {
-		this.authenticationService.recoverVerifyEmail(Encryption.decryptBrowser(token),
-				Encryption.decryptBrowser(password));
+	public ResponseEntity<String> postVerify(final String token, final String password) {
+		if (this.authenticationService.recoverVerifyEmail(Encryption.decryptBrowser(token),
+				Encryption.decryptBrowser(password)) == null)
+			return ResponseEntity.badRequest().body("Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.");
+		return ResponseEntity.ok().build();
 	}
 
 	@GetMapping("client/{access}")
