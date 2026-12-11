@@ -23,12 +23,19 @@ import com.jq.diary.repository.Repository;
 
 @Service
 public class AdminService {
+	private static final String TEST_EMAIL = "mani.afschar@jq-consulting.de";
+	private static final String TEST_USER = "Max Mustermann";
+
 	@Autowired
 	private Repository repository;
 
 	@Lazy
 	@Autowired
 	private ContextService contextService;
+
+	@Lazy
+	@Autowired
+	private EmailService emailService;
 
 	@Value("${app.admin.buildScript}")
 	private String buildScript;
@@ -108,6 +115,14 @@ public class AdminService {
 
 	public String execute() throws Exception {
 		this.contextService.refreshPeriodically();
+		this.emailService.sendRegistrationEmail(TEST_EMAIL, TEST_USER,
+				"https://diary-cafe.com/activate?token=abc123def456");
+		this.emailService.sendWelcomeEmail(TEST_EMAIL, TEST_USER);
+		this.emailService.sendPasswordResetEmail(TEST_EMAIL, TEST_USER,
+				"https://diary-cafe.com/reset-password?token=xyz789uvw123");
+		this.emailService.sendNotificationEmail(TEST_EMAIL, TEST_USER,
+				"Neue Nachricht von Sarah",
+				"Sarah hat auf deinen Tagebucheintrag kommentiert: \"Das war wirklich inspirierend! 💫\"");
 		return "ok";
 	}
 
