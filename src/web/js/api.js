@@ -120,12 +120,12 @@ class api {
 			});
 		},
 
-		postCreate(client, success) {
+		postCreate(contact, success) {
 			api.user = { id: 0 };
 			api.ajax({
 				url: 'authentication/create',
 				method: 'POST',
-				body: client,
+				body: contact,
 				success: success
 			});
 		},
