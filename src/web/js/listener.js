@@ -56,7 +56,7 @@ class listener {
 			var list = [];
 			for (var i = 0; i < event.eventImages.length; i++)
 				list.push({
-					src: event.eventImages[i].image,
+					src: event.eventImages[i].mediaToken,
 					width: event.eventImages[i].width,
 					height: event.eventImages[i].height
 				});
@@ -65,7 +65,7 @@ class listener {
 		var listImageThumbnails = function (event) {
 			var list = '';
 			for (var i = 0; i < event.eventImages.length; i++)
-				list += '<thumbnail onclick="action.eventImageDelete(event,' + event.eventImages[i].id + ')" i="' + event.eventImages[i].id + '"><img src="' + api.mediaUrl(event.eventImages[i].imageThumbnail) + '" /></thumbnail>';
+				list += '<thumbnail onclick="action.eventImageDelete(event,' + event.eventImages[i].id + ')" i="' + event.eventImages[i].id + '"><img src="' + api.mediaUrl(event.eventImages[i].thumbnailToken) + '" /></thumbnail>';
 			return list;
 		};
 		var listRatings = function (event) {
@@ -304,7 +304,7 @@ address {
 						var images = '';
 						if (list[i].eventImages) {
 							for (var i2 = 0; i2 < list[i].eventImages.length; i2++)
-								images += '<img src="' + api.mediaUrl(list[i].eventImages[i2].imageThumbnail) + '" />';
+								images += '<img src="' + api.mediaUrl(list[i].eventImages[i2].thumbnailToken) + '" />';
 							images = '<images>' + images + '</images>';
 						}
 						if (list[i].rating) {
@@ -388,7 +388,7 @@ address {
 						city: events[i].location.city,
 						note: events[i].note,
 						rating: events[i].rating ? events[i].rating / events[i].ratingCount : null,
-						images: events[i].eventImages.length ? events[i].eventImages.map(e => api.mediaUrl(e.imageThumbnail)) : null
+						images: events[i].eventImages.length ? events[i].eventImages.map(e => api.mediaUrl(e.thumbnailToken)) : null
 					});
 			}
 			viewCalendar.render();

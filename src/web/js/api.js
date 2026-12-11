@@ -11,7 +11,7 @@ class api {
 	static progressbar = false;
 
 	static mediaUrl(path) {
-		return api.serverUrl + '/med/' + path;
+		return api.url + 'event/media/' + encodeURIComponent(path);
 	}
 
 	static authentication = {

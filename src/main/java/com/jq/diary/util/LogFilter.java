@@ -46,12 +46,14 @@ public class LogFilter implements Filter {
 	public void doFilter(final ServletRequest request, final ServletResponse response, final FilterChain chain)
 			throws IOException, ServletException {
 		final ContentCachingRequestWrapper req = new ContentCachingRequestWrapper((HttpServletRequest) request);
-		// event streams must not be buffered, otherwise the client receives nothing
+		// Event streams and media must not be buffered; media responses may be large.
 		final String accept = req.getHeader("Accept");
-		final boolean stream = accept != null && accept.contains("text/event-stream");
-		final ContentCachingResponseWrapper wrapper = stream ? null
+		final boolean mediaResponse = "GET".equals(req.getMethod())
+				&& req.getServletPath().contains("/event/media/");
+		final boolean streamingResponse = accept != null && accept.contains("text/event-stream") || mediaResponse;
+		final ContentCachingResponseWrapper wrapper = streamingResponse ? null
 				: new ContentCachingResponseWrapper((HttpServletResponse) response);
-		final HttpServletResponse res = stream ? (HttpServletResponse) response : wrapper;
+		final HttpServletResponse res = streamingResponse ? (HttpServletResponse) response : wrapper;
 		final Log log = new Log();
 		long time = 0;
 		try {
@@ -59,7 +61,8 @@ public class LogFilter implements Filter {
 				log.setClientId(new BigInteger(req.getHeader("clientId")));
 			if (req.getHeader("contactId") != null && !req.getServletPath().contains("/sc/"))
 				log.setContactId(new BigInteger(req.getHeader("contactId")));
-			log.setUri(req.getRequestURI());
+			log.setUri(mediaResponse ? req.getRequestURI()
+					.replaceFirst("/event/media/[^/]+$", "/event/media/[redacted]") : req.getRequestURI());
 			log.setMethod(req.getMethod());
 			if (req.getHeader("referer") != null)
 				log.setReferer(req.getHeader("referer"));
@@ -113,6 +116,7 @@ public class LogFilter implements Filter {
 		if ("OPTIONS".equals(req.getMethod()) ||
 				"POST".equals(req.getMethod()) && req.getServletPath().endsWith("/ticket") ||
 				"GET".equals(req.getMethod()) && req.getServletPath().contains("/event/list/") ||
+				"GET".equals(req.getMethod()) && req.getServletPath().contains("/event/media/") ||
 				req.getServletPath().contains("/authentication") &&
 						("GET".equals(req.getMethod()) || "POST".equals(req.getMethod())))
 			return;

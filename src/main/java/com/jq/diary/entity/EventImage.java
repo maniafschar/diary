@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Transient;
 
 @Entity
 public class EventImage extends BaseEntity {
@@ -16,6 +17,10 @@ public class EventImage extends BaseEntity {
 	private String imageThumbnail;
 	private Integer width;
 	private Integer height;
+	@Transient
+	private String mediaToken;
+	@Transient
+	private String thumbnailToken;
 
 	public Contact getContact() {
 		return this.contact;
@@ -63,5 +68,21 @@ public class EventImage extends BaseEntity {
 
 	public void setEvent(final Event event) {
 		this.event = event;
+	}
+
+	public String getMediaToken() {
+		return this.mediaToken;
+	}
+
+	public void setMediaToken(final String mediaToken) {
+		this.mediaToken = mediaToken;
+	}
+
+	public String getThumbnailToken() {
+		return this.thumbnailToken;
+	}
+
+	public void setThumbnailToken(final String thumbnailToken) {
+		this.thumbnailToken = thumbnailToken;
 	}
 }
