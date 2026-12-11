@@ -459,6 +459,7 @@ body>main>container element div.title count {
 .empty-state {
 	position: absolute;
 	inset: 0;
+	z-index: 4;
 	display: grid;
 	place-items: center;
 	padding: 1.5rem;
