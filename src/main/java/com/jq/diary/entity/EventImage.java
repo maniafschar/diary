@@ -18,9 +18,7 @@ public class EventImage extends BaseEntity {
 	private Integer width;
 	private Integer height;
 	@Transient
-	private String mediaToken;
-	@Transient
-	private String thumbnailToken;
+	private String mediaType;
 
 	public Contact getContact() {
 		return this.contact;
@@ -70,19 +68,11 @@ public class EventImage extends BaseEntity {
 		this.event = event;
 	}
 
-	public String getMediaToken() {
-		return this.mediaToken;
+	public String getMediaType() {
+		return this.mediaType;
 	}
 
-	public void setMediaToken(final String mediaToken) {
-		this.mediaToken = mediaToken;
-	}
-
-	public String getThumbnailToken() {
-		return this.thumbnailToken;
-	}
-
-	public void setThumbnailToken(final String thumbnailToken) {
-		this.thumbnailToken = thumbnailToken;
+	public void setMediaType(final String mediaType) {
+		this.mediaType = mediaType;
 	}
 }

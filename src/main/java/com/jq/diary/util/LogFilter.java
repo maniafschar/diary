@@ -49,7 +49,7 @@ public class LogFilter implements Filter {
 		// Event streams and media must not be buffered; media responses may be large.
 		final String accept = req.getHeader("Accept");
 		final boolean mediaResponse = "GET".equals(req.getMethod())
-				&& req.getServletPath().contains("/event/media/");
+				&& req.getServletPath().startsWith("/api/event/media/");
 		final boolean streamingResponse = accept != null && accept.contains("text/event-stream") || mediaResponse;
 		final ContentCachingResponseWrapper wrapper = streamingResponse ? null
 				: new ContentCachingResponseWrapper((HttpServletResponse) response);
@@ -61,8 +61,7 @@ public class LogFilter implements Filter {
 				log.setClientId(new BigInteger(req.getHeader("clientId")));
 			if (req.getHeader("contactId") != null && !req.getServletPath().contains("/sc/"))
 				log.setContactId(new BigInteger(req.getHeader("contactId")));
-			log.setUri(mediaResponse ? req.getRequestURI()
-					.replaceFirst("/event/media/[^/]+$", "/event/media/[redacted]") : req.getRequestURI());
+			log.setUri(req.getRequestURI());
 			log.setMethod(req.getMethod());
 			if (req.getHeader("referer") != null)
 				log.setReferer(req.getHeader("referer"));
@@ -116,7 +115,8 @@ public class LogFilter implements Filter {
 		if ("OPTIONS".equals(req.getMethod()) ||
 				"POST".equals(req.getMethod()) && req.getServletPath().endsWith("/ticket") ||
 				"GET".equals(req.getMethod()) && req.getServletPath().contains("/event/list/") ||
-				"GET".equals(req.getMethod()) && req.getServletPath().contains("/event/media/") ||
+				"GET".equals(req.getMethod())
+						&& req.getServletPath().matches("^/api/event/media/shared/\\d+/(original|thumbnail)$") ||
 				req.getServletPath().contains("/authentication") &&
 						("GET".equals(req.getMethod()) || "POST".equals(req.getMethod())))
 			return;
@@ -129,9 +129,11 @@ public class LogFilter implements Filter {
 				: new BigInteger(req.getHeader("contactId"));
 		final Contact contact = this.authenticationService.verify(contactId,
 				req.getHeader("password"), req.getHeader("salt"));
-		if (!BigInteger.ZERO.equals(contactId)
-				&& !contact.getClients().stream().anyMatch(e -> new BigInteger(req.getHeader("clientId")).equals(e.getId())))
-			throw new AuthenticationException(AuthenticationExceptionType.WrongClient);
+		if (!BigInteger.ZERO.equals(contactId)) {
+			final String clientId = req.getHeader("clientId");
+			if (clientId == null || !contact.getClients().stream().anyMatch(e -> new BigInteger(clientId).equals(e.getId())))
+				throw new AuthenticationException(AuthenticationExceptionType.WrongClient);
+		}
 	}
 
 	private String sanatizeIp(final String ip) {

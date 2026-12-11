@@ -21,6 +21,12 @@ The `addressDetails` property in Location and Event API responses contains the c
 
 Apply `src/main/resources/db/event-image-dimensions.sql` before deploying; migrations are not automatic. The server calculates missing `width` and `height` values from original event images and videos in the background, one record every 15 seconds. Video dimensions account for display rotation. Missing or unreadable attachments are logged and retried after the remaining records have been scanned. Run the job on one application instance with access to the attachments; set `APP_EVENT_IMAGE_DIMENSION_ENRICHMENT_ENABLED=false` on other instances.
 
+## Event media access
+
+The web client loads event media through `GET /api/event/media/{imageId}/{original|thumbnail}` with the same authentication headers as other API requests. The contact must belong to the selected client and the event must belong to that client. For shared events, `GET /api/event/media/shared/{imageId}/{original|thumbnail}` accepts the existing share link in the `accessToken` header and checks that the link is valid and includes the event.
+
+The application still stores attachments under `attachments/PUBLIC`. Disable any web-server or proxy route that exposes this directory directly (including the old `/med/` route); otherwise those files remain accessible without the API's authorization checks. Deploy the updated server and web client together.
+
 ## Cordova mobile app
 
 The same web client can be built into native iOS and Android WebView apps. Run `npm install` once, then use a simulator or connected device with:

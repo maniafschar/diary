@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.mail.EmailException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +41,6 @@ import com.jq.diary.service.AuthorizationService;
 import com.jq.diary.service.EventService;
 import com.jq.diary.service.HashtagService;
 import com.jq.diary.service.LocationService;
-import com.jq.diary.service.MediaAccessService;
 import com.jq.diary.service.PdfService;
 import com.jq.diary.service.PushNotificationService;
 import com.jq.diary.util.Utilities;
@@ -73,9 +71,6 @@ public class EventApi extends ApplicationApi {
 	@Autowired
 	private HashtagService hashtagService;
 
-	@Autowired
-	private MediaAccessService mediaAccessService;
-
 	@GetMapping("hashtags")
 	public List<String> getHashtags(@RequestHeader final BigInteger contactId,
 			@RequestHeader final BigInteger clientId) {
@@ -91,8 +86,7 @@ public class EventApi extends ApplicationApi {
 		}
 		return this.filter(
 				this.eventService.list(contact
-						.getClients().stream().filter(e -> e.getId().equals(clientId)).findFirst().get()),
-				contactId);
+						.getClients().stream().filter(e -> e.getId().equals(clientId)).findFirst().get()));
 	}
 
 	@GetMapping("list/{access}")
@@ -103,14 +97,15 @@ public class EventApi extends ApplicationApi {
 			final EventLink eventLink = links.get(0);
 			this.authorizationService.requireContact(eventLink.getContact().getId(),
 					eventLink.getEvents().get(0).getClient().getId());
-			return this.filter(this.eventService.listAccess(eventLink), eventLink.getContact().getId());
+			final List<Event> events = this.eventService.listAccess(eventLink);
+			return events == null ? List.of() : this.filter(events);
 		}
 		return null;
 	}
 
 	@GetMapping("{id}")
 	public Event get(@RequestHeader final BigInteger contactId, @PathVariable final BigInteger id) {
-		return this.filter(List.of(this.authorizationService.requireEvent(id, contactId)), contactId).get(0);
+		return this.filter(List.of(this.authorizationService.requireEvent(id, contactId))).get(0);
 	}
 
 	@DeleteMapping("{id}")
@@ -122,7 +117,7 @@ public class EventApi extends ApplicationApi {
 	public List<Event> getContact(@PathVariable("contactId") final BigInteger eventContactId,
 			@RequestHeader final BigInteger contactId, @RequestHeader final BigInteger clientId) {
 		return this.filter(this.eventService
-				.listContact(this.authorizationService.requireContact(eventContactId, clientId).getId()), contactId);
+				.listContact(this.authorizationService.requireContact(eventContactId, clientId).getId()));
 	}
 
 	@GetMapping("link/list")
@@ -278,20 +273,53 @@ public class EventApi extends ApplicationApi {
 			this.eventService.delete(eventImage);
 	}
 
-	@GetMapping("media/{token}")
-	public ResponseEntity<byte[]> getMedia(@PathVariable final String token) {
-		final MediaAccessService.MediaAccess access = this.mediaAccessService.verify(token);
-		final EventImage eventImage = this.repository.one(EventImage.class, access.imageId());
+	@GetMapping("media/{imageId}/{variant}")
+	public ResponseEntity<byte[]> getMedia(@RequestHeader final BigInteger contactId,
+			@RequestHeader final BigInteger clientId, @PathVariable final BigInteger imageId,
+			@PathVariable final String variant) {
+		this.authorizationService.requireContact(contactId, clientId);
+		final EventImage eventImage = this.requireImage(imageId);
+		final Event event = this.authorizationService.requireEvent(eventImage.getEvent().getId(), contactId);
+		if (event.getClient() == null || !clientId.equals(event.getClient().getId()))
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		return this.mediaResponse(eventImage, variant);
+	}
+
+	@GetMapping("media/shared/{imageId}/{variant}")
+	public ResponseEntity<byte[]> getSharedMedia(@RequestHeader final String accessToken,
+			@PathVariable final BigInteger imageId, @PathVariable final String variant) {
+		final EventImage eventImage = this.requireImage(imageId);
+		final List<EventLink> links = this.repository.list("from EventLink where identifier=?1",
+				EventLink.class, accessToken);
+		if (links.size() != 1)
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		final EventLink link = links.get(0);
+		if (link.getEvents().stream().noneMatch(event -> event.getId().equals(eventImage.getEvent().getId())))
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		final List<Event> events = this.eventService.listAccess(link);
+		if (events == null)
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		this.authorizationService.requireEvent(eventImage.getEvent().getId(), link.getContact().getId());
+		return this.mediaResponse(eventImage, variant);
+	}
+
+	private EventImage requireImage(final BigInteger imageId) {
+		final EventImage eventImage = this.repository.one(EventImage.class, imageId);
 		if (eventImage == null || eventImage.getEvent() == null)
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-		this.authorizationService.requireEvent(eventImage.getEvent().getId(), access.contactId());
-		final String path = access.thumbnail() ? eventImage.getImageThumbnail() : eventImage.getImage();
+		return eventImage;
+	}
+
+	private ResponseEntity<byte[]> mediaResponse(final EventImage eventImage, final String variant) {
+		if (!"original".equals(variant) && !"thumbnail".equals(variant))
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		final String path = "thumbnail".equals(variant) ? eventImage.getImageThumbnail() : eventImage.getImage();
 		final byte[] data = Attachment.image(path);
 		if (data == null)
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		return ResponseEntity.ok()
 				.contentType(MediaTypeFactory.getMediaType(path).orElse(MediaType.APPLICATION_OCTET_STREAM))
-				.cacheControl(CacheControl.maxAge(5, TimeUnit.MINUTES).cachePrivate())
+				.cacheControl(CacheControl.noStore())
 				.body(data);
 	}
 
@@ -335,7 +363,7 @@ public class EventApi extends ApplicationApi {
 		return events;
 	}
 
-	private List<Event> filter(final List<Event> list, final BigInteger viewerContactId) {
+	private List<Event> filter(final List<Event> list) {
 		final List<Event> filtered = new ArrayList<>();
 		for (final Event event : list) {
 			final Event filteredEvent = new Event();
@@ -381,10 +409,8 @@ public class EventApi extends ApplicationApi {
 				for (final EventImage eventImage : event.getEventImages()) {
 					final EventImage filteredEventImage = new EventImage();
 					filteredEventImage.setId(eventImage.getId());
-					filteredEventImage.setMediaToken(this.mediaAccessService.issueToken(
-							eventImage.getId(), viewerContactId, false, eventImage.getImage()));
-					filteredEventImage.setThumbnailToken(this.mediaAccessService.issueToken(
-							eventImage.getId(), viewerContactId, true, eventImage.getImageThumbnail()));
+					filteredEventImage.setMediaType(MediaTypeFactory.getMediaType(eventImage.getImage())
+							.orElse(MediaType.APPLICATION_OCTET_STREAM).toString());
 					filteredEventImage.setWidth(eventImage.getWidth());
 					filteredEventImage.setHeight(eventImage.getHeight());
 					filteredEvent.getEventImages().add(filteredEventImage);

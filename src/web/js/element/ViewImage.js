@@ -360,12 +360,9 @@ a {
 		this.speakJob = setTimeout(() => window.speechSynthesis.speak(utterance), 400);
 	}
 
-	isVideo(src) {
-		return src.indexOf('.mp4') > 0 || src.indexOf('.mov') > 0;
-	}
-
 	close() {
 		this.cancelImageLoad();
+		this.clearMedia();
 		this._root.host.addEventListener('transitionend',
 			() => this._root.scrollTop = 0, { capture: false, passive: true, once: true });
 		this._root.host.style.transform = '';
@@ -380,6 +377,7 @@ a {
 
 	open(list, index, style) {
 		this.cancelImageLoad();
+		this.clearMedia();
 		this.loading = false;
 		var img = this._root.querySelector('imageContainer img');
 		img.src = '';
@@ -405,6 +403,7 @@ a {
 	}
 
 	cancelImageLoad() {
+		this.mediaLoadId = (this.mediaLoadId || 0) + 1;
 		clearTimeout(this.imageProgressTimer);
 		if (this.imageLoad) {
 			this.imageLoad.onload = null;
@@ -415,6 +414,11 @@ a {
 		container.classList.remove('loading');
 		container.querySelector('progress-bar').close();
 		container.querySelector('load-error').hidden = true;
+	}
+
+	clearMedia() {
+		(this.mediaUrls || []).forEach(url => URL.revokeObjectURL(url));
+		this.mediaUrls = [];
 	}
 
 	navigate(forward) {
@@ -479,14 +483,40 @@ a {
 
 	updateImage(index, speak) {
 		this.cancelImageLoad();
+		var imageData = this.list[this.index].src[index];
+		if (!imageData?.id) {
+			this.loading = false;
+			return;
+		}
+		var loadId = this.mediaLoadId;
+		var imageContainer = this._root.querySelector('imageContainer');
+		var progress = imageContainer.querySelector('progress-bar');
+		this.imageProgressTimer = setTimeout(() => progress.open(), 400);
+		api.media.load(imageData.id, false).then(src => {
+			if (loadId !== this.mediaLoadId) {
+				URL.revokeObjectURL(src);
+				return;
+			}
+			this.mediaUrls.push(src);
+			this.updateLoadedImage(index, speak, imageData, src);
+		}).catch(error => {
+			if (loadId !== this.mediaLoadId)
+				return;
+			console.error(error);
+			clearTimeout(this.imageProgressTimer);
+			progress.close();
+			imageContainer.querySelector('load-error').hidden = false;
+			this.loading = false;
+		});
+	}
+
+	updateLoadedImage(index, speak, imageData, src) {
 		var data = this._root.querySelector('data');
 		var nav = data.querySelector('nav');
 		var imageContainer = data.querySelector('imageContainer');
 		var img = imageContainer.querySelector('img');
 		var video = imageContainer.querySelector('video');
 		video.pause();
-		var imageData = this.list[this.index].src[index];
-		var src = typeof imageData == 'string' ? imageData : imageData?.src;
 		if (src) {
 			var selectDot = () => {
 				if (nav.querySelector('dot')) {
@@ -495,7 +525,9 @@ a {
 				}
 			};
 			var current = video.style.display == 'none' ? img : video;
-			if (this.isVideo(src)) {
+			if (imageData.mediaType?.startsWith('video/')) {
+				clearTimeout(this.imageProgressTimer);
+				imageContainer.querySelector('progress-bar').close();
 				current.addEventListener('transitionend', () => {
 					img.src = '';
 					img.style.display = 'none';
@@ -515,7 +547,7 @@ a {
 				next.autoplay = true;
 				next.setAttribute('playsinline', true);
 				next.classList.add('next');
-				next.appendChild(document.createElement('source')).src = api.mediaUrl(src);
+				next.appendChild(document.createElement('source')).src = src;
 				next.load();
 				setTimeout(() => current.style.opacity = 0, 50);
 			} else {
@@ -525,8 +557,7 @@ a {
 				} else if (!imageContainer.offsetHeight)
 					imageContainer.style.height = '12em';
 				var progress = imageContainer.querySelector('progress-bar');
-				this.imageProgressTimer = setTimeout(() => progress.open(), 400);
-				if (current.src?.indexOf('/med/') > 0 || current.querySelector('source')?.src)
+				if (current.src?.startsWith('blob:') || current.querySelector('source')?.src)
 					setTimeout(() => current.style.opacity = 0, 50);
 				var image = this.imageLoad = new Image();
 				image.onload = () => {
@@ -538,7 +569,7 @@ a {
 					var next = img.parentElement.insertBefore(image, video);
 					next.classList.add('next');
 					selectDot();
-					if (current.src?.indexOf('/med/') < 0 && !current.querySelector('source')?.src) {
+					if (!current.src?.startsWith('blob:') && !current.querySelector('source')?.src) {
 						next.style.opacity = 0;
 						setTimeout(() => next.style.opacity = 1, 50);
 					}
@@ -558,7 +589,7 @@ a {
 					imageContainer.querySelector('load-error').hidden = false;
 					this.loading = false;
 				};
-				image.src = api.mediaUrl(src);
+				image.src = src;
 			}
 		} else {
 			imageContainer.style.height = 0;
