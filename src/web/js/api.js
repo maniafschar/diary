@@ -10,9 +10,61 @@ class api {
 	static tempAccessToken;
 	static progressbar = false;
 
-	static mediaUrl(path) {
-		return api.serverUrl + '/med/' + path;
-	}
+	static media = {
+		generation: 0,
+		thumbnails: [],
+
+		load(id, thumbnail) {
+			return new Promise((resolve, reject) => {
+				var shared = !!api.tempAccessToken;
+				if (!shared && !api.user?.id) {
+					reject(new Error('Für den Medienabruf ist eine Anmeldung erforderlich.'));
+					return;
+				}
+				api.ajax({
+					url: 'event/media/' + (shared ? 'shared/' : '') + id + '/' + (thumbnail ? 'thumbnail' : 'original'),
+					responseType: 'blob',
+					noProgressBar: true,
+					noErrorTicket: true,
+					accessToken: shared ? api.tempAccessToken : null,
+					success: blob => resolve(URL.createObjectURL(blob)),
+					error: xhr => reject(new Error('Medium ' + id + ' konnte nicht geladen werden: ' + xhr.status))
+				});
+			});
+		},
+
+		async prepareThumbnails(events, generation) {
+			var images = [].concat(...events.map(event => event.eventImages || []));
+			var urls = [];
+			var index = 0;
+			var loadNext = async () => {
+				while (generation === api.media.generation && index < images.length) {
+					var image = images[index++];
+					try {
+						var url = await api.media.load(image.id, true);
+						urls.push(url);
+						image.thumbnailUrl = url;
+					} catch (error) {
+						console.error(error);
+					}
+				}
+			};
+			await Promise.all(Array.from({ length: Math.min(6, images.length) }, loadNext));
+			if (generation !== api.media.generation) {
+				urls.forEach(url => URL.revokeObjectURL(url));
+				return false;
+			}
+			api.media.thumbnails.forEach(url => URL.revokeObjectURL(url));
+			api.media.thumbnails = urls;
+			return true;
+		},
+
+		clear() {
+			api.media.generation++;
+			api.media.thumbnails.forEach(url => URL.revokeObjectURL(url));
+			api.media.thumbnails = [];
+		}
+	};
 
 	static authentication = {
 		getLogin(email, password, refreshToken, success) {
@@ -171,9 +223,13 @@ class api {
 		getList(success) {
 			if (api.tempAccessToken)
 				api.user = { id: 0 };
+			var generation = ++api.media.generation;
 			api.ajax({
 				url: 'event/list' + (api.tempAccessToken ? '/' + api.tempAccessToken : ''),
-				success: success
+				success: async events => {
+					if (generation === api.media.generation && await api.media.prepareThumbnails(events || [], generation))
+						success(events);
+				}
 			});
 		},
 
@@ -519,6 +575,7 @@ class api {
 	}
 
 	static logoff() {
+		api.media.clear();
 		api.user = null;
 		api.clients = {};
 		api.tempAccessToken = null;
@@ -554,7 +611,7 @@ class api {
 						param.success(response);
 					}
 				} else {
-					if (api.user?.id == 0)
+					if (api.user?.id == 0 && !param.accessToken)
 						api.user = null;
 					if (xhr.status < 500 && !param.noErrorTicket) {
 						var xhrError = new XMLHttpRequest();
@@ -574,7 +631,9 @@ class api {
 			}
 		};
 		xhr.open(param.method, api.url + param.url, true);
-		if (api.user?.id || api.user?.id == 0) {
+		if (param.accessToken)
+			xhr.setRequestHeader('accessToken', param.accessToken);
+		else if (api.user?.id || api.user?.id == 0) {
 			var d = new Date();
 			var salt = ('' + (d.getTime() + d.getTimezoneOffset() * 60 * 1000) + Math.random()).replace(/[01]\./, '.');
 			xhr.setRequestHeader('contactId', api.user.id);

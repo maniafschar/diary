@@ -56,7 +56,8 @@ class listener {
 			var list = [];
 			for (var i = 0; i < event.eventImages.length; i++)
 				list.push({
-					src: event.eventImages[i].image,
+					id: event.eventImages[i].id,
+					mediaType: event.eventImages[i].mediaType,
 					width: event.eventImages[i].width,
 					height: event.eventImages[i].height
 				});
@@ -65,7 +66,7 @@ class listener {
 		var listImageThumbnails = function (event) {
 			var list = '';
 			for (var i = 0; i < event.eventImages.length; i++)
-				list += '<thumbnail onclick="action.eventImageDelete(event,' + event.eventImages[i].id + ')" i="' + event.eventImages[i].id + '"><img src="' + api.mediaUrl(event.eventImages[i].imageThumbnail) + '" /></thumbnail>';
+				list += '<thumbnail onclick="action.eventImageDelete(event,' + event.eventImages[i].id + ')" i="' + event.eventImages[i].id + '"><img src="' + (event.eventImages[i].thumbnailUrl || '') + '" /></thumbnail>';
 			return list;
 		};
 		var listRatings = function (event) {
@@ -259,7 +260,7 @@ address {
 				document.querySelector('body navigation').classList.add('loggedIn');
 			var clientName = document.querySelector('body navigation [name="clientName"]');
 			clientName.style.display = '';
-			if (api.user.currentClient.id) {
+			if (api.user.currentClient?.id) {
 				clientName.innerText = api.clients[api.user.currentClient.id].name;
 				if (Object.keys(api.clients).length > 1) {
 					var logo = document.querySelector('body navigation logo');
@@ -304,7 +305,7 @@ address {
 						var images = '';
 						if (list[i].eventImages) {
 							for (var i2 = 0; i2 < list[i].eventImages.length; i2++)
-								images += '<img src="' + api.mediaUrl(list[i].eventImages[i2].imageThumbnail) + '" />';
+								images += '<img src="' + (list[i].eventImages[i2].thumbnailUrl || '') + '" />';
 							images = '<images>' + images + '</images>';
 						}
 						if (list[i].rating) {
@@ -388,7 +389,7 @@ address {
 						city: events[i].location.city,
 						note: events[i].note,
 						rating: events[i].rating ? events[i].rating / events[i].ratingCount : null,
-						images: events[i].eventImages.length ? events[i].eventImages.map(e => api.mediaUrl(e.imageThumbnail)) : null
+						images: events[i].eventImages.length ? events[i].eventImages.map(e => e.thumbnailUrl || '') : null
 					});
 			}
 			viewCalendar.render();
