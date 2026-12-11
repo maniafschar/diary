@@ -422,7 +422,7 @@ results {
 		var images = '';
 		if (event.eventImages) {
 			for (var i2 = 0; i2 < event.eventImages.length; i2++)
-				images += '<img src="' + (event.eventImages[i2].thumbnailUrl || '') + '" />';
+				images += '<img data-thumbnail-id="' + event.eventImages[i2].id + '" />';
 			text += '<images>' + images + '</images>';
 		}
 		var row = [this.escapeHtml(ui.formatTime(hit.date)) + (event.location?.name ? ' ' + this.escapeHtml(event.location.name) : ''), { text: text }];

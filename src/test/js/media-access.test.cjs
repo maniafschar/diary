@@ -8,6 +8,7 @@ const vm = require('node:vm');
 function setup() {
 	const requests = [];
 	const revoked = [];
+	const observers = [];
 	class Xhr {
 		constructor() {
 			this.headers = {};
@@ -32,10 +33,16 @@ function setup() {
 		URL: { createObjectURL: blob => 'blob:' + blob, revokeObjectURL: url => revoked.push(url) },
 		sha256: { str2rstr_utf8: value => value, rstr_sha256: value => value, rstr2hex: value => value },
 		document: { dispatchEvent() {} },
+		IntersectionObserver: class {
+			constructor(callback) { this.callback = callback; observers.push(this); }
+			observe(image) { this.image = image; }
+			unobserve() {}
+			disconnect() {}
+		},
 		CustomEvent: class {},
 		console
 	});
-	return { api, requests, revoked };
+	return { api, requests, revoked, observers };
 }
 
 test('authenticated media uses the same contact, client and password headers as other requests', async () => {
@@ -66,13 +73,25 @@ test('shared media uses only the existing share access token and surfaces failur
 	assert.equal(api.user.id, 0);
 });
 
-test('clearing media revokes thumbnails and ignores in-flight results', async () => {
-	const { api, requests, revoked } = setup();
+test('thumbnails load only when observed and stale results are revoked', async () => {
+	const { api, requests, revoked, observers } = setup();
 	api.user = { id: 1, password: 'secret', currentClient: { id: 2 } };
 	const generation = ++api.media.generation;
-	const pending = api.media.prepareThumbnails([{ eventImages: [{ id: 10 }] }], generation);
+	const pending = api.media.prepareThumbnails(generation);
+	await pending;
+	assert.equal(requests.length, 0);
+	const image = {
+		src: '',
+		getAttribute: name => name === 'data-thumbnail-id' ? '10' : null
+	};
+	api.media.observeThumbnails({ querySelectorAll: () => [image] });
+	assert.equal(requests.length, 0);
+	observers[0].callback([{ target: image, isIntersecting: true }]);
+	assert.equal(requests.length, 1);
 	api.media.clear();
 	requests[0].respond(200, 'thumbnail');
-	assert.equal(await pending, false);
+	await Promise.resolve();
+	await Promise.resolve();
 	assert.deepEqual(revoked, ['blob:thumbnail']);
+	assert.equal(image.src, '');
 });

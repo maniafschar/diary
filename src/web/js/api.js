@@ -13,6 +13,10 @@ class api {
 	static media = {
 		generation: 0,
 		thumbnails: [],
+		thumbnailUrls: new Map(),
+		thumbnailRequests: new Map(),
+		thumbnailObserver: null,
+		observedThumbnails: new WeakSet(),
 
 		load(id, thumbnail) {
 			return new Promise((resolve, reject) => {
@@ -33,36 +37,83 @@ class api {
 			});
 		},
 
-		async prepareThumbnails(events, generation) {
-			var images = [].concat(...events.map(event => event.eventImages || []));
-			var urls = [];
-			var index = 0;
-			var loadNext = async () => {
-				while (generation === api.media.generation && index < images.length) {
-					var image = images[index++];
-					try {
-						var url = await api.media.load(image.id, true);
-						urls.push(url);
-						image.thumbnailUrl = url;
-					} catch (error) {
-						console.error(error);
-					}
-				}
-			};
-			await Promise.all(Array.from({ length: Math.min(6, images.length) }, loadNext));
-			if (generation !== api.media.generation) {
-				urls.forEach(url => URL.revokeObjectURL(url));
+		async prepareThumbnails(generation) {
+			if (generation !== api.media.generation)
 				return false;
-			}
+			api.media.thumbnailObserver?.disconnect();
 			api.media.thumbnails.forEach(url => URL.revokeObjectURL(url));
-			api.media.thumbnails = urls;
+			api.media.thumbnails = [];
+			api.media.thumbnailUrls.clear();
+			api.media.thumbnailRequests.clear();
+			api.media.thumbnailObserver = null;
+			api.media.observedThumbnails = new WeakSet();
 			return true;
+		},
+
+		observeThumbnails(root) {
+			var images = root.querySelectorAll('img[data-thumbnail-id]');
+			var load = image => {
+				var id = image.getAttribute('data-thumbnail-id');
+				var url = api.media.thumbnailUrls.get(id);
+				if (url) {
+					image.src = url;
+					return;
+				}
+				var request = api.media.thumbnailRequests.get(id);
+				if (!request) {
+					var generation = api.media.generation;
+					request = api.media.load(id, true).then(url => {
+						if (generation !== api.media.generation) {
+							URL.revokeObjectURL(url);
+							return null;
+						}
+						api.media.thumbnails.push(url);
+						api.media.thumbnailUrls.set(id, url);
+						return url;
+					}).catch(error => {
+						console.error(error);
+						return null;
+					}).finally(() => {
+						if (api.media.thumbnailRequests.get(id) === request)
+							api.media.thumbnailRequests.delete(id);
+					});
+					api.media.thumbnailRequests.set(id, request);
+				}
+				request.then(url => {
+					if (url)
+						image.src = url;
+				});
+			};
+			if (typeof IntersectionObserver == 'undefined') {
+				images.forEach(load);
+				return;
+			}
+			if (!api.media.thumbnailObserver)
+				api.media.thumbnailObserver = new IntersectionObserver(entries => {
+					entries.forEach(entry => {
+						if (entry.isIntersecting) {
+							api.media.thumbnailObserver.unobserve(entry.target);
+							load(entry.target);
+						}
+					});
+				});
+			images.forEach(image => {
+				if (!api.media.observedThumbnails.has(image) && !image.src) {
+					api.media.observedThumbnails.add(image);
+					api.media.thumbnailObserver.observe(image);
+				}
+			});
 		},
 
 		clear() {
 			api.media.generation++;
+			api.media.thumbnailObserver?.disconnect();
 			api.media.thumbnails.forEach(url => URL.revokeObjectURL(url));
 			api.media.thumbnails = [];
+			api.media.thumbnailUrls.clear();
+			api.media.thumbnailRequests.clear();
+			api.media.thumbnailObserver = null;
+			api.media.observedThumbnails = new WeakSet();
 		}
 	};
 
@@ -223,11 +274,12 @@ class api {
 		getList(success) {
 			if (api.tempAccessToken)
 				api.user = { id: 0 };
-			var generation = ++api.media.generation;
+			api.media.clear();
+			var generation = api.media.generation;
 			api.ajax({
 				url: 'event/list' + (api.tempAccessToken ? '/' + api.tempAccessToken : ''),
 				success: async events => {
-					if (generation === api.media.generation && await api.media.prepareThumbnails(events || [], generation))
+					if (generation === api.media.generation && await api.media.prepareThumbnails(generation))
 						success(events);
 				}
 			});

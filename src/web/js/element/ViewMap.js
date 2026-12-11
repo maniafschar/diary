@@ -1,3 +1,5 @@
+import { api } from "../api";
+
 export { ViewMap };
 
 class ViewMap extends HTMLElement {
@@ -158,7 +160,7 @@ images {
 		var images = e => {
 			var s = '<imageContainer><images style="grid-template-columns: repeat(' + e.length + ', 1fr); width: ' + e.length + '00%;">';
 			for (var i = 0; i < e.length; i++)
-				s += '<img src="' + e[i] + '" />';
+				s += '<img data-thumbnail-id="' + e[i] + '" />';
 			return s + '</images></imageContainer>';
 		};
 		this.locations.map((loc, index) => {
@@ -171,6 +173,7 @@ images {
 	<div class="addr">${loc.date}<br/>${this.escapeHtml(loc.address).replace(/\n/g, '<br/>')}</div>
 	${loc.note ? `<div class="note">${this.escapeHtml(loc.note)}</div>` : ''}
 </div>`);
+			marker.on('popupopen', () => api.media.observeThumbnails(this._root));
 			marker.on('click', e => this.currentIndex = e.target.options.index);
 			this.markers.push(marker);
 			return marker;

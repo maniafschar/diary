@@ -66,7 +66,7 @@ class listener {
 		var listImageThumbnails = function (event) {
 			var list = '';
 			for (var i = 0; i < event.eventImages.length; i++)
-				list += '<thumbnail onclick="action.eventImageDelete(event,' + event.eventImages[i].id + ')" i="' + event.eventImages[i].id + '"><img src="' + (event.eventImages[i].thumbnailUrl || '') + '" /></thumbnail>';
+				list += '<thumbnail onclick="action.eventImageDelete(event,' + event.eventImages[i].id + ')" i="' + event.eventImages[i].id + '"><img data-thumbnail-id="' + event.eventImages[i].id + '" /></thumbnail>';
 			return list;
 		};
 		var listRatings = function (event) {
@@ -305,7 +305,7 @@ address {
 						var images = '';
 						if (list[i].eventImages) {
 							for (var i2 = 0; i2 < list[i].eventImages.length; i2++)
-								images += '<img src="' + (list[i].eventImages[i2].thumbnailUrl || '') + '" />';
+								images += '<img data-thumbnail-id="' + list[i].eventImages[i2].id + '" />';
 							images = '<images>' + images + '</images>';
 						}
 						if (list[i].rating) {
@@ -389,7 +389,7 @@ address {
 						city: events[i].location.city,
 						note: events[i].note,
 						rating: events[i].rating ? events[i].rating / events[i].ratingCount : null,
-						images: events[i].eventImages.length ? events[i].eventImages.map(e => e.thumbnailUrl || '') : null
+						images: events[i].eventImages.length ? events[i].eventImages.map(e => e.id) : null
 					});
 			}
 			viewCalendar.render();

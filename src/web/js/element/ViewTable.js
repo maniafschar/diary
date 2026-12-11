@@ -1,4 +1,5 @@
 import { Object } from "core-js";
+import { api } from "../api";
 
 export { ViewTable };
 
@@ -340,6 +341,7 @@ filter count {
 		this._root.querySelectorAll('tr th').forEach(e => e.classList.remove('asc', 'desc'));
 		if (this.sort)
 			this._root.querySelectorAll('tr th')[parseInt(this.sort.split('-')[0])].classList.add(this.sort.indexOf('-asc') > 0 ? 'asc' : 'desc');
+		api.media.observeThumbnails(tbody);
 		this.dispatchEvent(new CustomEvent('changed', { detail: { numberOfRows: this._root.querySelectorAll('tbody tr').length } }));
 	}
 

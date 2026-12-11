@@ -1,3 +1,5 @@
+import { api } from "../api";
+
 export { ViewImage };
 
 class ViewImage extends HTMLElement {
@@ -476,6 +478,7 @@ a {
 		var next = description.parentElement.insertBefore(document.createElement('description'), description);
 		next.classList.add('next');
 		next.innerHTML = this.list[this.index].description;
+		api.media.observeThumbnails(next);
 		setTimeout(() => { description.style.opacity = 0; next.style.opacity = 1; }, 50);
 		var position = 0;
 		for (var i = 0; i < this.list.length; i++) {

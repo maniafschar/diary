@@ -667,7 +667,8 @@ ${hashtagStyle}`;
 			}
 			var images = value.appendChild(document.createElement('images'));
 			for (var i2 = 0; i2 < l.eventImages.length; i2++)
-				images.appendChild(document.createElement('img')).src = l.eventImages[i2].thumbnailUrl || '';
+				images.appendChild(document.createElement('img')).setAttribute('data-thumbnail-id', l.eventImages[i2].id);
+			api.media.observeThumbnails(value);
 		}
 		e.addEventListener('click', () => {
 			listener.updateViewImage(list[event.detail.ids[0]].id);
