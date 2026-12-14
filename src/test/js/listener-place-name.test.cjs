@@ -34,6 +34,36 @@ vm.runInNewContext(dialogCode, {
 });
 const placeName = moduleExports.listener.placeName;
 
+test('historical participation, ratings and feedback retain the name of a removed member', () => {
+	const member = { id: 2, name: 'Ehemalig Beispiel' };
+	const event = {
+		id: 10, date: '2026-01-02T00:00:00', location: { id: 1, name: '', address: '' },
+		contact: { id: 1 }, eventImages: [], note: '', hashtags: '',
+		rating: 80, ratingCount: 1,
+		eventRatings: [{ contact: member, rating: 80 }],
+		eventFeedbacks: [{ contact: member, note: 'Hallo', createdAt: '2026-01-02T00:00:00' }],
+		contactEvents: [{ id: 20, contact: member }]
+	};
+	let rendered;
+	document.querySelector = selector => ({
+		'event view-table': { list: [event] },
+		'user view-table': { list: [{ id: 1, name: 'Aktiv', pseudonym: 'Aktiv' }] },
+		'view-image': { open: list => rendered = list[0].description }
+	})[selector];
+	const originalExtract = ui.extractPseudonyms;
+	ui.extractPseudonyms = () => ({ 1: 'Aktiv' });
+	api.user = { id: 1, admin: true };
+	try {
+		moduleExports.listener.updateViewImage(10);
+		assert.match(rendered, /<rating>Ehemalig · 4<\/rating>/);
+		assert.match(rendered, /<span>Ehemalig · Datum<\/span>Hallo/);
+		assert.match(rendered, /<item class="selected" style="cursor: default">Ehemalig<\/item>/);
+		assert.doesNotMatch(rendered, /undefined/);
+	} finally {
+		ui.extractPseudonyms = originalExtract;
+	}
+});
+
 test('removes Dutch postal codes and groups the city with enriched locations', () => {
 	for (const address of ['Straat 1\n1234 PP Amsterdam\nNederland', '1234PP Amsterdam\nNederland']) {
 		const place = placeName({ address });

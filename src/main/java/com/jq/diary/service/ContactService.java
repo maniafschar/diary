@@ -51,6 +51,14 @@ public class ContactService {
 	}
 
 	@Transactional
+	public void removeFromClient(final BigInteger contactId, final BigInteger clientId) {
+		final Contact contact = this.em.find(Contact.class, contactId);
+		contact.getClients().removeIf(client -> clientId.equals(client.getId()));
+		if (contact.getCurrentClient() != null && clientId.equals(contact.getCurrentClient().getId()))
+			contact.setCurrentClient(contact.getClients().stream().findFirst().orElse(null));
+	}
+
+	@Transactional
 	public void delete(final Contact contact) {
 		if (BigInteger.ONE.equals(contact.getId()) || this.isDemoUser(contact)
 				|| "mani.afschar@jq-consulting.de".equalsIgnoreCase(contact.getEmail()))

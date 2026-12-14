@@ -268,6 +268,10 @@ ${dialog.stylePictures}`;
 			button = dialog.createButton(popup, 'action.contactDelete()').querySelector('button');
 			button.classList.add('delete');
 			button.innerText = 'Profil löschen';
+		} else if (api.user.admin) {
+			button = dialog.createButton(popup, 'action.contactRemove()').querySelector('button');
+			button.classList.add('delete');
+			button.innerText = 'Entfernen';
 		}
 		document.dispatchEvent(new CustomEvent('popup', { detail: { body: popup } }));
 	}
