@@ -25,6 +25,8 @@ Apply `src/main/resources/db/event-image-dimensions.sql` before deploying; migra
 
 The web client loads event media through `GET /api/event/media/{imageId}/{original|thumbnail}` with the same authentication headers as other API requests. The contact must belong to the selected client and the event must belong to that client. For shared events, `GET /api/event/media/shared/{imageId}/{original|thumbnail}` accepts the existing share link in the `accessToken` header and checks that the link is valid and includes the event.
 
+Successful media responses may be stored in a private browser cache for one hour, separated by contact, client and share token. During that hour cached media can remain available after logout, deletion, share expiry or access revocation, and can remain on the device after expiry. Media requests update the contact's last interaction at most once per minute; other authenticated requests retain their existing behavior.
+
 The application still stores attachments under `attachments/PUBLIC`. Disable any web-server or proxy route that exposes this directory directly (including the old `/med/` route); otherwise those files remain accessible without the API's authorization checks. Deploy the updated server and web client together.
 
 ## Cordova mobile app

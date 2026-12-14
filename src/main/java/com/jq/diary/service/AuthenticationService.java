@@ -44,6 +44,7 @@ public class AuthenticationService {
 	private static final Map<BigInteger, Password> PW = new HashMap<>();
 	private static final Map<BigInteger, FailedAttempts> FAILED_AUTHS = new HashMap<>();
 	private static long TIMEOUT = 3600000L;
+	private static final long MEDIA_INTERACTION_INTERVAL = 60000L;
 	private static final long RESET_LINK_LIFETIME = 24 * 60 * 60 * 1000L;
 	private static final SecureRandom RESET_RANDOM = new SecureRandom();
 	private static final String RESET_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -109,14 +110,23 @@ public class AuthenticationService {
 	}
 
 	public Contact verify(final BigInteger user, final String password, final String salt) {
+		return this.verify(user, password, salt, false);
+	}
+
+	public Contact verifyForMedia(final BigInteger user, final String password, final String salt) {
+		return this.verify(user, password, salt, true);
+	}
+
+	private Contact verify(final BigInteger user, final String password, final String salt, final boolean media) {
 		if (user == null || user.compareTo(BigInteger.ONE) < 0)
 			throw new AuthenticationException(AuthenticationExceptionType.NoInputFromClient);
 		final Contact contact = this.repository.one(Contact.class, user);
-		this.verify(contact, password, salt, false);
+		this.verify(contact, password, salt, false, media);
 		return contact;
 	}
 
-	private void verify(final Contact contact, final String password, final String salt, final boolean login) {
+	private void verify(final Contact contact, final String password, final String salt, final boolean login,
+			final boolean media) {
 		if (contact == null || password == null || password.length() == 0 || salt == null || salt.length() == 0)
 			throw new AuthenticationException(AuthenticationExceptionType.NoInputFromClient);
 		synchronized (USED_SALTS) {
@@ -160,8 +170,12 @@ public class AuthenticationService {
 			}
 			throw new AuthenticationException(AuthenticationExceptionType.WrongPassword);
 		}
-		contact.setLastInteraction(new Timestamp(Instant.now().toEpochMilli()));
-		this.repository.save(contact);
+		final long now = Instant.now().toEpochMilli();
+		if (!media || contact.getLastInteraction() == null
+				|| now - contact.getLastInteraction().getTime() >= MEDIA_INTERACTION_INTERVAL) {
+			contact.setLastInteraction(new Timestamp(now));
+			this.repository.save(contact);
+		}
 	}
 
 	private String createEmailLoginLink(final Contact contact, final String link) {
@@ -175,7 +189,7 @@ public class AuthenticationService {
 				Contact.class, email);
 		if (list.size() > 0) {
 			final Contact contact = list.get(0);
-			this.verify(contact, password, salt, true);
+			this.verify(contact, password, salt, true, false);
 			this.repository.list(
 					"from Contact where email=?1 and (loginLink is not null or verified=false)",
 					Contact.class, contact.getEmail()).stream().forEach(e -> {

@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -54,6 +56,26 @@ class AuthenticationServiceTest {
 				() -> service.verify(contact.getId(), "wrong", UUID.randomUUID().toString()));
 
 		verify(repository, never()).save(contact);
+	}
+
+	@Test
+	void throttlesOnlyRecentMediaInteractionUpdates() throws Exception {
+		final Repository repository = mock(Repository.class);
+		final AuthenticationService service = spy(new AuthenticationService());
+		ReflectionTestUtils.setField(service, "repository", repository);
+		final Contact contact = new Contact();
+		contact.setId(BigInteger.TEN);
+		contact.setLastInteraction(Timestamp.from(Instant.now()));
+		when(repository.one(Contact.class, contact.getId())).thenReturn(contact);
+		doReturn("secret").when(service).getPassword(contact);
+		String salt = UUID.randomUUID().toString();
+		service.verifyForMedia(contact.getId(), hash("secret" + salt + contact.getId()), salt);
+		verify(repository, never()).save(contact);
+
+		contact.setLastInteraction(Timestamp.from(Instant.now().minusSeconds(61)));
+		salt = UUID.randomUUID().toString();
+		service.verifyForMedia(contact.getId(), hash("secret" + salt + contact.getId()), salt);
+		verify(repository).save(contact);
 	}
 
 	private String hash(final String value) throws Exception {

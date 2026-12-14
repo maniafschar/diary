@@ -56,6 +56,15 @@ public class Repository {
 		return entity;
 	}
 
+	public String findEventImagePath(final BigInteger imageId, final BigInteger clientId, final boolean thumbnail) {
+		final String field = thumbnail ? "imageThumbnail" : "image";
+		final List<String> paths = this.em.createQuery(
+				"select i." + field + " from EventImage i where i.id=?1 and i.event.client.id=?2"
+						+ " and i.event.contact is not null", String.class)
+				.setParameter(1, imageId).setParameter(2, clientId).setMaxResults(1).getResultList();
+		return paths.isEmpty() ? null : paths.get(0);
+	}
+
 	public void save(final BaseEntity entity) throws IllegalArgumentException {
 		try {
 			Attachment.save(entity);
