@@ -5,6 +5,25 @@ const babelConfig = {
 	plugins: ['@babel/plugin-transform-runtime']
 };
 
+const replaceServerPlaceholder = (filename, server) => ({
+	apply: compiler => {
+		compiler.hooks.thisCompilation.tap('replaceServerPlaceholder', compilation => {
+			compilation.hooks.processAssets.tap({
+				name: 'replaceServerPlaceholder',
+				stage: compiler.webpack.Compilation.PROCESS_ASSETS_STAGE_OPTIMIZE
+			}, () => {
+				const asset = compilation.getAsset(filename);
+				if (!asset)
+					throw new Error(`Missing output asset: ${filename}`);
+
+				const source = asset.source.source().toString()
+					.replace(/{placeholderServer}/g, () => server);
+				compilation.updateAsset(filename, new compiler.webpack.sources.RawSource(source));
+			});
+		});
+	}
+});
+
 module.exports = (env) => {
 	if (!env.server)
 		throw new Error('Server not set!\ne.g. npx webpack --env server=http://localhost:9000');
@@ -21,6 +40,7 @@ module.exports = (env) => {
 			minimize: true
 		},
 		target: ['web', 'es5'],
+		plugins: [replaceServerPlaceholder('admin/js/main.js', env.server)],
 		module: {
 			rules: [
 				{
@@ -66,20 +86,7 @@ module.exports = (env) => {
 				writeToDisk: true
 			}
 		},
-		plugins: [
-			{
-				apply: compiler => {
-					compiler.hooks.done.tapAsync('params', () => {
-						const fs = require('fs');
-						const files = ['dist/js/main.js', 'dist/admin/js/main.js'];
-						files.forEach(file =>
-							fs.writeFileSync(file, fs.readFileSync(file, 'utf8')
-								.replace('{placeholderServer}', env.server))
-						);
-					})
-				}
-			}
-		],
+		plugins: [replaceServerPlaceholder('js/main.js', env.server)],
 		module: {
 			rules: [
 				{
