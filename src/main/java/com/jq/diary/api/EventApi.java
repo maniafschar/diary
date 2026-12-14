@@ -2,6 +2,7 @@ package com.jq.diary.api;
 
 import java.io.IOException;
 import java.math.BigInteger;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -43,6 +45,7 @@ import com.jq.diary.service.HashtagService;
 import com.jq.diary.service.LocationService;
 import com.jq.diary.service.PdfService;
 import com.jq.diary.service.PushNotificationService;
+import com.jq.diary.util.LogFilter;
 import com.jq.diary.util.Utilities;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -276,13 +279,14 @@ public class EventApi extends ApplicationApi {
 	@GetMapping("media/{imageId}/{variant}")
 	public ResponseEntity<byte[]> getMedia(@RequestHeader final BigInteger contactId,
 			@RequestHeader final BigInteger clientId, @PathVariable final BigInteger imageId,
-			@PathVariable final String variant) {
-		this.authorizationService.requireContact(contactId, clientId);
-		final EventImage eventImage = this.requireImage(imageId);
-		final Event event = this.authorizationService.requireEvent(eventImage.getEvent().getId(), contactId);
-		if (event.getClient() == null || !clientId.equals(event.getClient().getId()))
+			@PathVariable final String variant,
+			@RequestAttribute(LogFilter.AUTHENTICATED_CONTACT) final Contact contact) {
+		if (!contactId.equals(contact.getId())
+				|| contact.getClients().stream().noneMatch(client -> clientId.equals(client.getId())))
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-		return this.mediaResponse(eventImage, variant);
+		if (!"original".equals(variant) && !"thumbnail".equals(variant))
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		return this.mediaResponse(this.repository.findEventImagePath(imageId, clientId, "thumbnail".equals(variant)));
 	}
 
 	@GetMapping("media/shared/{imageId}/{variant}")
@@ -300,7 +304,9 @@ public class EventApi extends ApplicationApi {
 		if (events == null)
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		this.authorizationService.requireEvent(eventImage.getEvent().getId(), link.getContact().getId());
-		return this.mediaResponse(eventImage, variant);
+		if (!"original".equals(variant) && !"thumbnail".equals(variant))
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		return this.mediaResponse("thumbnail".equals(variant) ? eventImage.getImageThumbnail() : eventImage.getImage());
 	}
 
 	private EventImage requireImage(final BigInteger imageId) {
@@ -310,16 +316,14 @@ public class EventApi extends ApplicationApi {
 		return eventImage;
 	}
 
-	private ResponseEntity<byte[]> mediaResponse(final EventImage eventImage, final String variant) {
-		if (!"original".equals(variant) && !"thumbnail".equals(variant))
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-		final String path = "thumbnail".equals(variant) ? eventImage.getImageThumbnail() : eventImage.getImage();
+	private ResponseEntity<byte[]> mediaResponse(final String path) {
 		final byte[] data = Attachment.image(path);
 		if (data == null)
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		return ResponseEntity.ok()
 				.contentType(MediaTypeFactory.getMediaType(path).orElse(MediaType.APPLICATION_OCTET_STREAM))
-				.cacheControl(CacheControl.noStore())
+				.cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate())
+				.varyBy("Origin", "contactId", "clientId", "accessToken")
 				.body(data);
 	}
 

@@ -33,6 +33,8 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 @Order(1)
 public class LogFilter implements Filter {
+	public static final String AUTHENTICATED_CONTACT = "com.jq.diary.util.LogFilter.contact";
+
 	@Autowired
 	private Repository repository;
 
@@ -127,13 +129,17 @@ public class LogFilter implements Filter {
 		}
 		final BigInteger contactId = req.getHeader("contactId") == null ? BigInteger.ZERO
 				: new BigInteger(req.getHeader("contactId"));
-		final Contact contact = this.authenticationService.verify(contactId,
-				req.getHeader("password"), req.getHeader("salt"));
+		final boolean media = "GET".equals(req.getMethod())
+				&& req.getServletPath().matches("^/api/event/media/\\d+/(original|thumbnail)$");
+		final Contact contact = media
+				? this.authenticationService.verifyForMedia(contactId, req.getHeader("password"), req.getHeader("salt"))
+				: this.authenticationService.verify(contactId, req.getHeader("password"), req.getHeader("salt"));
 		if (!BigInteger.ZERO.equals(contactId)) {
 			final String clientId = req.getHeader("clientId");
 			if (clientId == null || !contact.getClients().stream().anyMatch(e -> new BigInteger(clientId).equals(e.getId())))
 				throw new AuthenticationException(AuthenticationExceptionType.WrongClient);
 		}
+		req.setAttribute(AUTHENTICATED_CONTACT, contact);
 	}
 
 	private String sanatizeIp(final String ip) {
