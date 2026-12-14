@@ -137,6 +137,39 @@ class ContactDeletionTest {
 	}
 
 	@Test
+	void removingMembershipKeepsContactAndEventsAndSelectsRemainingClient() {
+		final EntityManager em = this.factory.createEntityManager();
+		em.getTransaction().begin();
+		final Client removed = new Client();
+		final Client retained = new Client();
+		em.persist(removed);
+		em.persist(retained);
+		final Contact contact = contact(em, removed, "member@example.com");
+		contact.getClients().add(retained);
+		contact.setCurrentClient(removed);
+		final Event event = event(em, removed, contact, null);
+		em.getTransaction().commit();
+		em.close();
+
+		this.service.removeFromClient(contact.getId(), removed.getId());
+
+		EntityManager check = this.factory.createEntityManager();
+		Contact stored = check.find(Contact.class, contact.getId());
+		assertEquals(1, stored.getClients().size());
+		assertEquals(retained.getId(), stored.getCurrentClient().getId());
+		assertNotNull(check.find(Event.class, event.getId()));
+		check.close();
+
+		this.service.removeFromClient(contact.getId(), retained.getId());
+		check = this.factory.createEntityManager();
+		stored = check.find(Contact.class, contact.getId());
+		assertTrue(stored.getClients().isEmpty());
+		assertNull(stored.getCurrentClient());
+		assertNotNull(check.find(Event.class, event.getId()));
+		check.close();
+	}
+
+	@Test
 	void leavesProtectedContactsUntouched() {
 		final Contact first = new Contact();
 		first.setId(BigInteger.ONE);

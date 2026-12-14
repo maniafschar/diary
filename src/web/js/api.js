@@ -133,7 +133,7 @@ class api {
 						api.user.password = password;
 						for (var i = 0; i < contact.clients.length; i++)
 							api.clients[contact.clients[i].id] = contact.clients[i];
-						if (refreshToken)
+						if (refreshToken && contact.currentClient)
 							api.authentication.putToken(() => success(true));
 						else
 							success(true);
@@ -156,7 +156,10 @@ class api {
 							api.user = contact;
 							for (var i = 0; i < api.user.clients.length; i++)
 								api.clients[api.user.clients[i].id] = api.user.clients[i];
-							api.authentication.putToken(success);
+							if (contact.currentClient)
+								api.authentication.putToken(success);
+							else
+								success(true);
 						} else {
 							window.localStorage.removeItem('login');
 							success();
@@ -608,6 +611,14 @@ class api {
 		delete(success) {
 			api.ajax({
 				url: 'contact',
+				method: 'DELETE',
+				success: success
+			});
+		},
+
+		remove(id, success) {
+			api.ajax({
+				url: 'contact/' + id,
 				method: 'DELETE',
 				success: success
 			});

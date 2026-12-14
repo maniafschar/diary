@@ -52,6 +52,8 @@ class listener {
 	static updateViewImage(index) {
 		var events = document.querySelector('event view-table').list;
 		var list = [];
+		var contactName = contact => (ui.extractPseudonyms()[contact.id] || contact.name.split(' ')[0])
+			.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 		var listImages = function (event) {
 			var list = [];
 			for (var i = 0; i < event.eventImages.length; i++)
@@ -71,10 +73,9 @@ class listener {
 		};
 		var listRatings = function (event) {
 			var s = '<input-rating class="event" i="' + event.id + '" value="' + (event.rating / event.ratingCount) + '"></input-rating><br/>';
-			var pseudonyms = ui.extractPseudonyms();
 			if (api.user?.id)
 				for (var i = 0; i < event.eventRatings.length; i++)
-					s += '<rating>' + pseudonyms[event.eventRatings[i].contact.id] + ' · ' + (event.eventRatings[i].rating / 20) + '</rating>';
+					s += '<rating>' + contactName(event.eventRatings[i].contact) + ' · ' + (event.eventRatings[i].rating / 20) + '</rating>';
 			return s + '<br/><br/>';
 		};
 		var addEdit = function () {
@@ -89,7 +90,7 @@ class listener {
 						' onclick="dialog.feedback(' + JSON.stringify({ id: feedback.id, note: event.eventFeedbacks[i].note }).replace(/"/g, '&quot;') + ')"' : '';
 				}
 				for (var i = 0; i < event.eventFeedbacks.length; i++)
-					s += '<feedback' + addEdit(event.eventFeedbacks[i]) + '><span>' + ui.extractPseudonyms()[event.eventFeedbacks[i].contact.id] + ' · ' + ui.formatTime(new Date(event.eventFeedbacks[i].createdAt.replace('+00:00', ''))) + '</span>' + event.eventFeedbacks[i].note.replace(/\n/g, '<br/>') + '</feedback>';
+					s += '<feedback' + addEdit(event.eventFeedbacks[i]) + '><span>' + contactName(event.eventFeedbacks[i].contact) + ' · ' + ui.formatTime(new Date(event.eventFeedbacks[i].createdAt.replace('+00:00', ''))) + '</span>' + event.eventFeedbacks[i].note.replace(/\n/g, '<br/>') + '</feedback>';
 			}
 			return s;
 		};
@@ -110,6 +111,11 @@ class listener {
 					' i="' + contacts[i].id + '"' +
 					(p[contacts[i].id] ? ' contactEventId="' + p[contacts[i].id].id + '" class="selected"' : '') +
 					'>' + contacts[i].pseudonym + '</item>';
+			}
+			for (var i = 0; i < event.contactEvents.length; i++) {
+				var participant = event.contactEvents[i].contact;
+				if (!pseudonyms[participant.id])
+					s += '<item class="selected" style="cursor: default">' + contactName(participant) + '</item>';
 			}
 			return s + '</participants>';
 		};

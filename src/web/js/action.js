@@ -68,6 +68,13 @@ class action {
 	}
 
 	static loginPost() {
+		if (!api.user.currentClient) {
+			api.user = null;
+			window.localStorage?.removeItem('login');
+			document.querySelector('element.login error').innerText = 'Du bist derzeit keinem Tagebuch zugeordnet.';
+			api.activateProgressbar();
+			return;
+		}
 		action.registerPushDevice();
 		document.dispatchEvent(new CustomEvent('event'));
 		setTimeout(() => {
@@ -346,6 +353,18 @@ class action {
 		var button = document.querySelector('dialog-popup').content().querySelector('button.delete');
 		if (button.classList.contains('confirmed'))
 			api.contact.delete(() => action.logoff());
+		else
+			button.classList.add('confirmed');
+	}
+
+	static contactRemove() {
+		var popup = document.querySelector('dialog-popup').content();
+		var button = popup.querySelector('button.delete');
+		if (button.classList.contains('confirmed'))
+			api.contact.remove(popup.querySelector('input[name="id"]').value, () => {
+				document.dispatchEvent(new CustomEvent('popup'));
+				document.dispatchEvent(new CustomEvent('contact'));
+			});
 		else
 			button.classList.add('confirmed');
 	}
