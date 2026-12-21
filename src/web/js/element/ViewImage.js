@@ -347,7 +347,7 @@ a {
 		}, { passive: true });
 	}
 
-	toggle() {
+	toggleSpeak() {
 		this.speak = !this.speak;
 		if (this.speak)
 			this.speakText();
@@ -568,7 +568,7 @@ a {
 					this.loading = false;
 					imageContainer.style.height = (next.videoHeight * data.offsetWidth / next.videoWidth) + 'px';
 					if (this.speak && this.list[this.index].text)
-						next.addEventListener('ended', () => this.speakText());
+						next.addEventListener('ended', () => this.());
 					next.play().catch(error => console.warn('Video konnte nicht automatisch gestartet werden:', error));
 				}, { once: true });
 				source.src = src;
@@ -602,7 +602,7 @@ a {
 					video.style.display = 'none';
 					this.loading = false;
 					if (this.speak)
-						this.speakText();
+						this.();
 				};
 				image.onerror = () => {
 					clearTimeout(this.imageProgressTimer);
