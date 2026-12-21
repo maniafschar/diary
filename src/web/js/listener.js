@@ -130,7 +130,7 @@ class listener {
 						'<address onclick="dialog.location(' + JSON.stringify(events[i].location).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + ',' + (api.user.admin || events[i].contact.id == api.user.id) + ')">' +
 						events[i].location.name + '<br/>' + events[i].location.address.replace(/\n/g, '<br/>') + '</address>' : '') +
 					'<br/><br/><separator></separator>' +
-					(events[i].note ? '<img class="speak" onclick="this.getRootNode().host.toggleSpeak()" src="image/speaker.svg" />' : '') +
+					(events[i].note ? '<img class="speak" onclick="document.querySelector('view-image').toggleSpeak()" src="image/speaker.svg" />' : '') +
 					(events[i].rating ? listRatings(events[i]) : '') +
 					(events[i].note ? '<note' + addEdit() + '>' + events[i].note.replace(/\n/g, '<br/>') +
 						(events[i].hashtags ? hashtagsMarkup(splitHashtags(events[i].hashtags)) : '') + '</note>' : '') +
