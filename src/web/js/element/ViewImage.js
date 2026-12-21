@@ -103,7 +103,7 @@ imageContainer progress-bar {
 	pointer-events: none;
 	z-index: 2;
 }
-imageContainer  {
+imageContainer load-error {
 	position: absolute;
 	inset: 0;
 	display: grid;
@@ -111,7 +111,7 @@ imageContainer  {
 	pointer-events: none;
 	color: #8b0000;
 }
-imageContainer [hidden] {
+imageContainer load-error[hidden] {
 	display: none;
 }
 hint {
