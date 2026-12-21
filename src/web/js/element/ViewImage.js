@@ -103,7 +103,7 @@ imageContainer progress-bar {
 	pointer-events: none;
 	z-index: 2;
 }
-imageContainer load-error {
+imageContainer  {
 	position: absolute;
 	inset: 0;
 	display: grid;
@@ -111,7 +111,7 @@ imageContainer load-error {
 	pointer-events: none;
 	color: #8b0000;
 }
-imageContainer load-error[hidden] {
+imageContainer [hidden] {
 	display: none;
 }
 hint {
@@ -315,7 +315,6 @@ a {
 		imageContainer.appendChild(progress);
 		var error = imageContainer.appendChild(document.createElement('load-error'));
 		error.hidden = true;
-		error.textContent = 'Das Bild konnte nicht geladen werden.';
 		data.appendChild(document.createElement('description'));
 		var buttons = this._root.appendChild(document.createElement('buttons'));
 		var next = buttons.appendChild(document.createElement('button'));
@@ -420,7 +419,6 @@ a {
 		container.classList.remove('loading');
 		container.querySelector('progress-bar').close();
 		container.querySelector('load-error').hidden = true;
-		container.querySelector('load-error').textContent = 'Das Bild konnte nicht geladen werden.';
 	}
 
 	clearMedia() {
@@ -522,6 +520,8 @@ a {
 		var data = this._root.querySelector('data');
 		var nav = data.querySelector('nav');
 		var imageContainer = data.querySelector('imageContainer');
+		imageContainer.querySelector('load-error').textContent = '';
+		imageContainer.querySelector('load-error').hidden = true;
 		var img = imageContainer.querySelector('img');
 		var video = imageContainer.querySelector('video');
 		video.pause();
@@ -609,6 +609,7 @@ a {
 					this.imageLoad = null;
 					progress.close();
 					imageContainer.classList.remove('loading');
+					imageContainer.querySelector('load-error').textContent = 'Das Bild konnte nicht geladen werden.';
 					imageContainer.querySelector('load-error').hidden = false;
 					this.loading = false;
 				};
