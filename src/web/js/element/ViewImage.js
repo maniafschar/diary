@@ -347,7 +347,7 @@ a {
 		}, { passive: true });
 	}
 
-	toggleSpeak() {
+	toggle() {
 		this.speak = !this.speak;
 		if (this.speak)
 			this.speakText();
@@ -473,7 +473,7 @@ a {
 				nav.style.width = (3 * this.list[this.index].src.length) + 'em';
 				nav.style.marginLeft = (-1.5 * this.list[this.index].src.length) + 'em';
 			}
-			this.updateImage(forward ? 0 : this.list[this.index].src.length - 1, true);
+			this.updateImage(forward ? 0 : this.list[this.index].src.length - 1);
 		}, { once: true });
 		var next = description.parentElement.insertBefore(document.createElement('description'), description);
 		next.classList.add('next');
@@ -489,7 +489,7 @@ a {
 		this._root.querySelector('label').innerText = this.list[this.index].label;
 	}
 
-	updateImage(index, speak) {
+	updateImage(index) {
 		this.cancelImageLoad();
 		var imageData = this.list[this.index].src[index];
 		if (!imageData?.id) {
@@ -506,7 +506,7 @@ a {
 				return;
 			}
 			this.mediaUrls.push(src);
-			this.updateLoadedImage(index, speak, imageData, src);
+			this.updateLoadedImage(index, imageData, src);
 		}).catch(error => {
 			if (loadId !== this.mediaLoadId)
 				return;
@@ -518,7 +518,7 @@ a {
 		});
 	}
 
-	updateLoadedImage(index, speak, imageData, src) {
+	updateLoadedImage(index, imageData, src) {
 		var data = this._root.querySelector('data');
 		var nav = data.querySelector('nav');
 		var imageContainer = data.querySelector('imageContainer');
@@ -567,7 +567,7 @@ a {
 					selectDot();
 					this.loading = false;
 					imageContainer.style.height = (next.videoHeight * data.offsetWidth / next.videoWidth) + 'px';
-					if (speak && this.list[this.index].text)
+					if (this.speak && this.list[this.index].text)
 						next.addEventListener('ended', () => this.speakText());
 					next.play().catch(error => console.warn('Video konnte nicht automatisch gestartet werden:', error));
 				}, { once: true });
@@ -601,7 +601,7 @@ a {
 					video.querySelector('source').src = '';
 					video.style.display = 'none';
 					this.loading = false;
-					if (speak && this.speak)
+					if (this.speak)
 						this.speakText();
 				};
 				image.onerror = () => {
