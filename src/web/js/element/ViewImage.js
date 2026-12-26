@@ -10,8 +10,6 @@ class ViewImage extends HTMLElement {
 	speakJob = null;
 	imageLoad = null;
 	imageProgressTimer = null;
-	touchStartX;
-	touchStartY;
 	constructor() {
 		super();
 		this._root = this.attachShadow({ mode: 'open' });
@@ -333,25 +331,17 @@ a {
 		close.classList.add('icon');
 		close.innerText = 'x';
 		this._root.appendChild(document.createElement('hint'));
-		this.addEventListener("touchstart", e => {
-			this.touchStartX = e.touches[0].clientX;
-			this.touchStartY = e.touches[0].clientY;
-		}, { passive: true });
-		document.querySelector('view-image').addEventListener("touchend", e => {
-			if (Math.abs(e.changedTouches[0].clientY - this.touchStartY) < 20) {
-				var diff = e.changedTouches[0].clientX - this.touchStartX;
-				if (Math.abs(diff) > 50)
-					this.navigate(diff < 0);
-			}
-		}, { passive: true });
 	}
 
 	toggleSpeak() {
 		this.speak = !this.speak;
-		if (this.speak)
-			this.speakText();
-		else
-			window.speechSynthesis.cancel();
+		if (this.speak) {
+			if (this.speakJob)
+				window.speechSynthesis.resume();
+			else
+				this.speakText();
+		} else
+			window.speechSynthesis.pause();
 	}
 
 	speakText() {
@@ -380,6 +370,7 @@ a {
 		this.cancelImageLoad();
 		this.clearMedia();
 		this.loading = false;
+		this.speakJob = 0;
 		var img = this._root.querySelector('imageContainer img');
 		img.src = '';
 		img.style.display = 'none';
