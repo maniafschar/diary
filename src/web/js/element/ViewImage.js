@@ -370,7 +370,6 @@ a {
 		this.cancelImageLoad();
 		this.clearMedia();
 		this.loading = false;
-		this.speakJob = 0;
 		var img = this._root.querySelector('imageContainer img');
 		img.src = '';
 		img.style.display = 'none';
@@ -420,6 +419,10 @@ a {
 	navigate(forward) {
 		if (this.loading)
 			return;
+		if (this.speakJob) {
+			clearTimeout(this.speakJob);
+			this.speakJob = 0;
+		}
 		this.loading = true;
 		if (this.list[this.index].src.length > 1) {
 			if (forward) {
